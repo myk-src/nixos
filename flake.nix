@@ -32,6 +32,11 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
   
     spotifast.url = "github:crmne/spotifast";
+
+    myk = {
+      url = "git+ssh://git@github.com/myk-src/MYK.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

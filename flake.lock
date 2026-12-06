@@ -267,6 +267,27 @@
         "type": "github"
       }
     },
+    "myk": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796531085,
+        "narHash": "sha256-BR1694lYiPl87+ckbzLjooCqf/D1O/Lh4UZQDWn6YiA=",
+        "ref": "main",
+        "rev": "64b93bc3c928965e85eab644bf2bc0e818efbb8c",
+        "revCount": 244,
+        "type": "git",
+        "url": "ssh://git@github.com/myk-src/MYK.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@github.com/myk-src/MYK.git"
+      }
+    },
     "nix-flatpak": {
       "locked": {
         "lastModified": 1780908363,
@@ -438,6 +459,7 @@
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "maple-mono": "maple-mono",
+        "myk": "myk",
         "nix-flatpak": "nix-flatpak",
         "nix-gaming": "nix-gaming",
         "nix-index-database": "nix-index-database",

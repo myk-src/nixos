@@ -6,5 +6,6 @@
     ./eng.nix
     ./gui.nix
     ./nix.nix
+    ./finance.nix
   ];
 }
