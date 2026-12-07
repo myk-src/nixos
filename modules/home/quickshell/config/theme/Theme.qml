@@ -41,6 +41,11 @@ QtObject {
     readonly property string fontDisplay: "Public Sans"
     readonly property string fontMono: "Maple Mono"
 
+    // Architectural corner radii (matches Hyprland rounding = 10)
+    readonly property int radiusSm: 6
+    readonly property int radiusMd: 10
+    readonly property int radiusLg: 14
+
     // Timing curves
     readonly property int animFast: 130
     readonly property int animMed: 210

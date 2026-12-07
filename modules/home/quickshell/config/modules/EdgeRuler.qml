@@ -24,8 +24,8 @@ Scope {
         }
 
         margins {
-            top: 48
-            bottom: 24
+            top: 54
+            bottom: 20
         }
 
         exclusionMode: ExclusionMode.Ignore
@@ -93,8 +93,8 @@ Scope {
         }
 
         margins {
-            top: 48
-            bottom: 24
+            top: 54
+            bottom: 20
         }
 
         exclusionMode: ExclusionMode.Ignore

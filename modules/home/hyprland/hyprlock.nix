@@ -139,7 +139,7 @@
       input-field = [
         {
           size = "320, 44";
-          rounding = 0;
+          rounding = 10;
           outline_thickness = 1;
 
           dots_size = 0.22;

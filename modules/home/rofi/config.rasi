@@ -27,7 +27,8 @@ element-text, element-icon , mode-switcher {
 window {
     height: 539px;
     width: 400px;
-    border: 2px;
+    border: 1px;
+    border-radius: 10px;
     border-color: @border-col;
     background-color: @bg-col;
 }

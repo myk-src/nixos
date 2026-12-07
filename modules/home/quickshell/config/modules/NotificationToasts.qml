@@ -34,8 +34,8 @@ PanelWindow {
     }
 
     margins {
-        top: 46
-        right: 22
+        top: 54
+        right: 12
     }
 
     exclusionMode: ExclusionMode.Ignore

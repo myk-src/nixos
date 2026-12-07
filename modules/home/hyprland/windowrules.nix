@@ -40,14 +40,6 @@
       "match:class ^(zen)$, idle_inhibit fullscreen"
 
       "match:class ^(xdg-desktop-portal-gtk)$, dim_around on"
-
-      "match:xwayland true, rounding 0"
-
-      # No gaps when only
-      "border_size 0, match:float 0, match:workspace w[tv1]"
-      "rounding 0, match:float 0, match:workspace w[tv1]"
-      "border_size 0, match:float 0, match:workspace f[1]"
-      "rounding 0, match:float 0, match:workspace f[1]"
     ];
 
     layerrule = [
@@ -62,12 +54,6 @@
       "match:namespace optic-osd, ignore_alpha 0.2"
       "match:namespace optic-notifications, blur on"
       "match:namespace optic-notifications, ignore_alpha 0.2"
-    ];
-
-    # No gaps when only
-    workspace = [
-      "w[tv1], gapsout:0, gapsin:0"
-      "f[1], gapsout:0, gapsin:0"
     ];
   };
 }

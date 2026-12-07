@@ -23,6 +23,12 @@ PanelWindow {
         right: true
     }
 
+    margins {
+        top: 8
+        left: 12
+        right: 12
+    }
+
     exclusionMode: ExclusionMode.Auto
     WlrLayershell.namespace: "optic-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -39,15 +45,10 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.bgGlass
-
-        // Bottom 1px optical hairline
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 1
-            color: Theme.borderHairline
-        }
+        radius: Theme.radiusMd
+        border.width: 1
+        border.color: Theme.borderHairline
+        clip: true
 
         // Subtle optical millimeter ruler ticks along bottom edge
         Canvas {
@@ -363,7 +364,7 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Hyprland.dispatch("exec [float; center; size 980 650] ghostty -e btop")
+                        onClicked: Hyprland.dispatch("exec [float; center; size 1200 760] ghostty --font-size=12 -e btop")
                     }
                 }
 
@@ -393,7 +394,7 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Hyprland.dispatch("exec [float; center; size 980 650] ghostty -e btop")
+                        onClicked: Hyprland.dispatch("exec [float; center; size 1200 760] ghostty --font-size=12 -e btop")
                     }
                 }
             }
