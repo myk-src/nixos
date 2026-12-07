@@ -25,10 +25,11 @@
 
       gaps_in = 6;
       gaps_out = 12;
-      border_size = 2;
+      border_size = 1;
 
-      "col.active_border" = "rgb(98971A) rgb(CC241D) 45deg";
-      "col.inactive_border" = "0x00000000";
+      # Monochrome Optical hairline framing
+      "col.active_border" = "rgba(7dd3fccc) rgba(edf2f744) 45deg";
+      "col.inactive_border" = "rgba(edf2f71a)";
     };
 
     misc = {
@@ -57,23 +58,23 @@
       blur = {
         enabled = true;
 
-        size = 3;
-        noise = 0;
-        passes = 2;
-        contrast = 1.4;
-        brightness = 1;
+        size = 6;
+        noise = 0.015;
+        passes = 3;
+        contrast = 1.05;
+        brightness = 0.88;
 
-        xray = true;
+        xray = false;
       };
 
       shadow = {
         enabled = true;
 
-        range = 20;
+        range = 24;
         render_power = 3;
 
-        offset = "0 2";
-        color = "rgba(00000055)";
+        offset = "0 4";
+        color = "rgba(05070a88)";
       };
     };
 
@@ -81,29 +82,32 @@
       enabled = true;
 
       bezier = [
-        "fluent_decel, 0, 0.2, 0.4, 1"
+        "opticSnap,   0.16, 1, 0.3, 1"
+        "opticDecel,  0, 0.2, 0.4, 1"
         "easeOutCirc, 0, 0.55, 0.45, 1"
-        "easeOutCubic, 0.33, 1, 0.68, 1"
-        "fade_curve, 0, 0.55, 0.45, 1"
+        "fade_curve,  0, 0.55, 0.45, 1"
       ];
 
       animation = [
         # name, enable, speed, curve, style
 
         # Windows
-        "windowsIn,   0, 4, easeOutCubic,  popin 20%" # window open
-        "windowsOut,  0, 4, fluent_decel,  popin 80%" # window close.
-        "windowsMove, 1, 2, fluent_decel, slide" # everything in between, moving, dragging, resizing.
+        "windowsIn,   1, 3, opticSnap,  popin 92%"
+        "windowsOut,  1, 2, opticDecel, popin 92%"
+        "windowsMove, 1, 3, opticSnap,  slide"
+
+        # Layers (Quickshell overlays / Director / Radial Wheel)
+        "layersIn,    1, 2.5, opticSnap, fade"
+        "layersOut,   1, 2,   opticDecel, fade"
 
         # Fade
-        "fadeIn,      1, 3,   fade_curve" # fade in (open) -> layers and windows
-        "fadeOut,     1, 3,   fade_curve" # fade out (close) -> layers and windows
-        "fadeSwitch,  0, 1,   easeOutCirc" # fade on changing activewindow and its opacity
-        "fadeShadow,  1, 10,  easeOutCirc" # fade on changing activewindow for shadows
-        "fadeDim,     1, 4,   fluent_decel" # the easing of the dimming of inactive windows
-        # "border,      1, 2.7, easeOutCirc"  # for animating the border's color switch speed
-        # "borderangle, 1, 30,  fluent_decel, once" # for animating the border's gradient angle - styles: once (default), loop
-        "workspaces,  1, 4,   easeOutCubic, fade" # styles: slide, slidevert, fade, slidefade, slidefadevert
+        "fadeIn,      1, 2.5, fade_curve"
+        "fadeOut,     1, 2.5, fade_curve"
+        "fadeSwitch,  1, 2,   easeOutCirc"
+        "fadeShadow,  1, 6,   easeOutCirc"
+        "fadeDim,     1, 3,   opticDecel"
+        "border,      1, 3,   opticSnap"
+        "workspaces,  1, 3.5, opticSnap, slidefade 12%"
       ];
     };
 

@@ -52,7 +52,16 @@
 
     layerrule = [
       "match:namespace rofi, dim_around on"
-      "match:namespace swaync-control-center, dim_around on"
+      "match:namespace optic-bar, blur on"
+      "match:namespace optic-bar, ignore_alpha 0.2"
+      "match:namespace optic-director, blur on"
+      "match:namespace optic-director, ignore_alpha 0.1"
+      "match:namespace optic-wheel, blur on"
+      "match:namespace optic-wheel, ignore_alpha 0.2"
+      "match:namespace optic-osd, blur on"
+      "match:namespace optic-osd, ignore_alpha 0.2"
+      "match:namespace optic-notifications, blur on"
+      "match:namespace optic-notifications, ignore_alpha 0.2"
     ];
 
     # No gaps when only

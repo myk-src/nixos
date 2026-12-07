@@ -19,20 +19,25 @@
       "$mod, F, fullscreen, 0"
       "$mod SHIFT, F, fullscreen, 1"
       "$mod, Space, exec, toggle-float"
-      "$mod, D, exec, toggle-rofi rofi -show drun"
+      "$mod, D, exec, qs ipc call optic openLauncher"
+      "$mod, Tab, exec, qs ipc call optic toggleDirector"
+      "$mod, R, exec, qs ipc call optic toggleWheel"
       "$mod SHIFT, D, exec, vesktop --enable-features=UseOzonePlatform --ozone-platform=wayland"
       "$mod, Escape, exec, hyprlock"
       "ALT, Escape, exec, hyprlock & systemctl suspend"
-      "$mod SHIFT, Escape, exec, power-menu"
-      "$mod, P, exec, power-profile-menu"
+      "$mod SHIFT, Escape, exec, qs ipc call optic toggleDirector"
+      "$mod, P, exec, qs ipc call optic cyclePowerProfile"
       "$mod, T, exec, toggle-oppacity"
       "$mod, E, exec, nemo"
       "ALT, E, exec, hyprctl dispatch exec '[float; size 1111 700] nemo'"
-      "$mod SHIFT, B, exec, toggle-waybar"
+      "$mod SHIFT, B, exec, qs ipc call optic toggleBar"
+      "$mod SHIFT, R, exec, qs ipc call optic toggleRulers"
+      "$mod SHIFT, A, exec, qs ipc call optic toggleAccent"
       "$mod, C ,exec, hyprpicker -a"
       "$mod, W,exec, wallpaper-picker"
       "$mod SHIFT, W,exec, hyprctl dispatch exec '[float; size 925 615] waypaper'"
-      "$mod, N, exec, swaync-client -t -sw"
+      "$mod, N, exec, qs ipc call optic toggleDirector"
+      "$mod SHIFT, N, exec, qs ipc call optic toggleDnd"
       "CTRL SHIFT, Escape, exec, hyprctl dispatch exec '[workspace 9] missioncenter'"
       "$mod, equal, exec, woomer"
       # "$mod SHIFT, W, exec, vm-start"
@@ -123,10 +128,12 @@
       "$mod ALT, l, moveactive, 80 0"
 
       # media and volume controls
-      ", XF86AudioPlay,exec, playerctl play-pause"
-      ", XF86AudioNext,exec, playerctl next"
-      ", XF86AudioPrev,exec, playerctl previous"
-      ", XF86AudioStop,exec, playerctl stop"
+      ", XF86AudioPlay, exec, playerctl play-pause"
+      ", XF86AudioNext, exec, playerctl next"
+      ", XF86AudioPrev, exec, playerctl previous"
+      ", XF86AudioStop, exec, playerctl stop"
+      ", XF86AudioMute, exec, qs ipc call optic osdMute"
+      ", XF86AudioMicMute, exec, qs ipc call optic osdMicMute"
 
       "$mod, mouse_down, workspace, e-1"
       "$mod, mouse_up, workspace, e+1"
@@ -135,12 +142,30 @@
       "$mod, V, exec, toggle-rofi \"cliphist list | rofi -dmenu -theme-str 'window {width: 50%;} listview {columns: 1;}' | cliphist decode | wl-copy\""
     ];
 
+    # repeatable volume binds (OPTIC Radial OSD)
+    binde = [
+      ", XF86AudioRaiseVolume, exec, qs ipc call optic osdVolume 2"
+      ", XF86AudioLowerVolume, exec, qs ipc call optic osdVolume -2"
+      "$mod, f11, exec, qs ipc call optic osdVolume 2"
+      "$mod, f12, exec, qs ipc call optic osdVolume -2"
+    ];
+
+    # repeatable brightness binds (OPTIC Radial OSD)
+    bindel = [
+      ", XF86MonBrightnessUp, exec, qs ipc call optic osdBrightness 5"
+      ", XF86MonBrightnessDown, exec, qs ipc call optic osdBrightness -5"
+    ];
+
     # mouse binding
     bindm = [
       "$mod, mouse:272, movewindow"
       "$mod, mouse:273, resizewindow"
     ];
 
-    bindl = [ ",switch:on:Lid Switch, exec, pidof hyprlock || hyprlock" ];
+    bindl = [
+      ",switch:on:Lid Switch, exec, pidof hyprlock || hyprlock"
+      "$mod, XF86MonBrightnessUp, exec, qs ipc call optic osdBrightnessSet 100"
+      "$mod, XF86MonBrightnessDown, exec, qs ipc call optic osdBrightnessSet 5"
+    ];
   };
 }

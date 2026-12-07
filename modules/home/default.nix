@@ -26,17 +26,19 @@
     ./p10k/p10k.nix
     ./packages                        # other packages
     ./pomo/pomo.nix                   # TUI Pomodoro timer
-    ./retroarch.nix  
-    ./rofi/rofi.nix                   # launcher
+    ./quickshell                      # OPTIC Hybrid FUI shell (replaces waybar, swaync, swayosd, app launcher)
+    ./retroarch.nix
+    ./rofi/rofi.nix                   # fallback dmenu for cliphist & wallpaper-picker
     ./../../scripts/scripts.nix       # personal scripts
     ./ssh.nix                         # ssh config
     ./spicetify.nix                   # spotify client
     ./superfile/superfile.nix         # terminal file manager
     ./swaylock.nix                    # lock screen
-    ./swayosd.nix                     # brightness / volume wiget
-    ./swaync/swaync.nix               # notification deamon
+    # Replaced by ./quickshell (kept in repo for reference):
+    # ./swayosd.nix
+    # ./swaync/swaync.nix
     ./vscodium                        # vscode fork
-    ./waybar                          # status bar
+    # ./waybar
     ./waypaper.nix                    # GUI wallpaper picker
     ./xdg-mimes.nix                   # xdg config
     ./zsh                             # shell

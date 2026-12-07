@@ -5,12 +5,11 @@
   ...
 }:
 let
-  gtk-theme-name = "Colloid-Green-Dark-Gruvbox";
+  gtk-theme-name = "Colloid-Grey-Dark";
   gtk-theme = pkgs.colloid-gtk-theme.override {
     colorVariants = [ "dark" ];
-    themeVariants = [ "green" ];
+    themeVariants = [ "grey" ];
     tweaks = [
-      "gruvbox"
       "rimless"
       "float"
     ];
@@ -21,8 +20,8 @@ in
   gtk = {
     enable = true;
     font = {
-      name = "Maple Mono";
-      size = if (host == "p14s") then 14 else 12;
+      name = "Public Sans";
+      size = if (host == "p14s") then 12 else 11;
     };
     theme = {
       name = gtk-theme-name;
@@ -30,7 +29,7 @@ in
     };
     iconTheme = {
       name = icon-theme-name;
-      package = pkgs.papirus-icon-theme.override { color = "green"; };
+      package = pkgs.papirus-icon-theme.override { color = "grey"; };
     };
     cursorTheme = {
       name = "Bibata-Modern-Ice";

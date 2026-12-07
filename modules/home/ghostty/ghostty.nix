@@ -20,8 +20,8 @@
       scrollback-limit = 100000000;
 
       ##### Theme #####
-      theme = "gruvbox";
-      background-opacity = 0.5;
+      theme = "optic";
+      background-opacity = 0.78;
       adjust-cursor-thickness = 1;
 
       selection-clear-on-copy = true;
@@ -73,6 +73,36 @@
 
         "shift+page_down=scroll_page_down"
         "shift+page_up=scroll_page_up"
+      ];
+    };
+
+    themes.optic = {
+      background = "080a0d";
+      foreground = "edf2f7";
+
+      cursor-color = "7dd3fc";
+
+      selection-background = "1e293b";
+      selection-foreground = "edf2f7";
+
+      palette = [
+        "0=11161d"
+        "1=f43f5e"
+        "2=6ee7b7"
+        "3=e8b96a"
+        "4=7dd3fc"
+        "5=a5b4fc"
+        "6=67e8f9"
+        "7=cbd5e1"
+
+        "8=4e5a68"
+        "9=fb7185"
+        "10=a7f3d0"
+        "11=fcd34d"
+        "12=bae6fd"
+        "13=c7d2fe"
+        "14=a5f3fc"
+        "15=f8fafc"
       ];
     };
 

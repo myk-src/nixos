@@ -12,69 +12,125 @@
 
       background = [
         {
-          path = "${../../../wallpapers/otherWallpaper/gruvbox/forest_road.jpg}";
+          path = "${../../../wallpapers/optic/orbital_horizon.jpg}";
 
-          color = "rgba(29, 32, 33, 255)";
+          color = "rgba(8, 10, 13, 1.0)";
           blur_passes = 2;
+          blur_size = 4;
+          noise = 0.015;
+          contrast = 1.05;
+          brightness = 0.78;
           vibrancy_darkness = 0.0;
         }
       ];
 
+      # JARVIS-inspired concentric optical wireframe reticle rings + framing lines
       shape = [
-        # User box
+        # Outer optical reticle circle
         {
-          size = "300, 50";
-
-          rounding = 0;
-          border_size = 2;
-          color = "rgba(102, 92, 84, 0.33)";
-          border_color = "rgba(168, 153, 132, 0.95)";
-
-          position = "0, 270";
+          size = "460, 460";
+          rounding = -1;
+          border_size = 1;
+          color = "rgba(0, 0, 0, 0.0)";
+          border_color = "rgba(226, 232, 240, 0.14)";
+          position = "0, 70";
           halign = "center";
-          valign = "bottom";
+          valign = "center";
+        }
+        # Inner optical reticle circle
+        {
+          size = "390, 390";
+          rounding = -1;
+          border_size = 1;
+          color = "rgba(0, 0, 0, 0.0)";
+          border_color = "rgba(125, 211, 252, 0.24)";
+          position = "0, 70";
+          halign = "center";
+          valign = "center";
+        }
+        # Horizontal reticle hairline left
+        {
+          size = "110, 1";
+          rounding = 0;
+          border_size = 0;
+          color = "rgba(226, 232, 240, 0.22)";
+          position = "-290, 70";
+          halign = "center";
+          valign = "center";
+        }
+        # Horizontal reticle hairline right
+        {
+          size = "110, 1";
+          rounding = 0;
+          border_size = 0;
+          color = "rgba(226, 232, 240, 0.22)";
+          position = "290, 70";
+          halign = "center";
+          valign = "center";
+        }
+        # Top telemetry header underline
+        {
+          size = "260, 1";
+          rounding = 0;
+          border_size = 0;
+          color = "rgba(125, 211, 252, 0.45)";
+          position = "0, -64";
+          halign = "center";
+          valign = "top";
         }
       ];
 
       label = [
-        # Time
+        # Top system designation
         {
-          text = ''cmd[update:1000] echo "$(date +'%k:%M')"'';
-
-          font_size = 115;
-          font_family = "Maple Mono Bold";
-
-          shadow_passes = 3;
-          color = "rgba(235, 219, 178, 0.9)";
-
-          position = "0, -150";
+          text = "OPTIC // ${host} // TERMINAL LOCKED";
+          font_size = 11;
+          font_family = "Public Sans Bold";
+          color = "rgba(139, 152, 168, 0.9)";
+          position = "0, -38";
           halign = "center";
           valign = "top";
         }
-        # Date
+        # Chronometer (Hours : Minutes)
         {
-          text = ''cmd[update:1000] echo "- $(date +'%A, %B %d') -" '';
-
-          font_size = 18;
+          text = ''cmd[update:1000] echo "$(date +'%H:%M')"'';
+          font_size = 104;
+          font_family = "Maple Mono Bold";
+          shadow_passes = 2;
+          shadow_size = 6;
+          shadow_color = "rgba(5, 7, 10, 0.7)";
+          color = "rgba(237, 242, 247, 0.96)";
+          position = "0, 96";
+          halign = "center";
+          valign = "center";
+        }
+        # Seconds micro-telemetry
+        {
+          text = ''cmd[update:1000] echo "SEC // $(date +'%S')"'';
+          font_size = 12;
           font_family = "Maple Mono";
-
-          shadow_passes = 3;
-          color = "rgba(235, 219, 178, 0.9)";
-
-          position = "0, -350";
+          color = "rgba(125, 211, 252, 0.85)";
+          position = "0, 16";
           halign = "center";
-          valign = "top";
+          valign = "center";
         }
-        # Username
+        # Date readout
         {
-          text = "  $USER";
-
-          font_size = 15;
-          font_family = "Maple Mono Bold";
-
-          color = "rgba(235, 219, 178, 1)";
-
-          position = "0, 284";
+          text = ''cmd[update:1000] echo "$(date +'%A  //  %d %B %Y' | tr '[:lower:]' '[:upper:]')"'';
+          font_size = 12;
+          font_family = "Public Sans";
+          color = "rgba(139, 152, 168, 0.88)";
+          position = "0, -14";
+          halign = "center";
+          valign = "center";
+        }
+        # Operator identity above password input
+        {
+          text = "OPERATOR // $USER";
+          font_size = 11;
+          font_family = "Public Sans Bold";
+          color = "rgba(139, 152, 168, 0.85)";
+          position = "0, 214";
           halign = "center";
           valign = "bottom";
         }
@@ -82,33 +138,36 @@
 
       input-field = [
         {
-          size = "300, 50";
+          size = "320, 44";
           rounding = 0;
-          outline_thickness = 2;
+          outline_thickness = 1;
 
-          dots_spacing = 0.4;
+          dots_size = 0.22;
+          dots_spacing = 0.45;
+          dots_center = true;
 
-          font_color = "rgba(235, 219, 178, 0.9)";
-          font_family = "Maple Mono Bold";
+          font_color = "rgba(237, 242, 247, 0.95)";
+          font_family = "Maple Mono";
 
-          outer_color = "rgba(168, 153, 132, 0.95)";
-          inner_color = "rgba(102, 92, 84, 0.33)";
-          check_color = "rgba(152, 151, 26, 0.95)";
-          fail_color = "rgba(204, 36, 29, 0.95)";
-          capslock_color = "rgba(215, 153, 33, 0.95)";
-          bothlock_color = "rgba(215, 153, 33, 0.95)";
+          outer_color = "rgba(125, 211, 252, 0.65)";
+          inner_color = "rgba(10, 13, 18, 0.76)";
+          check_color = "rgba(110, 231, 183, 0.95)";
+          fail_color = "rgba(244, 63, 94, 0.95)";
+          capslock_color = "rgba(245, 158, 11, 0.95)";
+          bothlock_color = "rgba(245, 158, 11, 0.95)";
 
           hide_input = false;
           fade_on_empty = false;
-          placeholder_text = ''<i><span foreground="##fbf1c7">Enter Password</span></i>'';
+          placeholder_text = ''<span foreground="##526071">AUTHENTICATE // PASSKEY</span>'';
+          fail_text = ''<span foreground="##f43f5e">ACCESS DENIED // $ATTEMPTS</span>'';
 
-          position = "0, 200";
+          position = "0, 154";
           halign = "center";
           valign = "bottom";
         }
       ];
 
-      animation = [ "inputFieldColors, 0" ];
+      animation = [ "inputFieldColors, 1, 2, default" ];
     };
   };
 }

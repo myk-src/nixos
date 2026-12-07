@@ -1,0 +1,2 @@
+singleton SystemState 1.0 SystemState.qml
+singleton NotifService 1.0 NotifService.qml
