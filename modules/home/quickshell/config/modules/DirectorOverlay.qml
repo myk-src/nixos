@@ -533,6 +533,11 @@ PanelWindow {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 96, 1360)
                 height: Math.min(parent.height - 96, 790)
+                scale: SystemState.directorOpen ? 1.0 : 0.96
+                opacity: SystemState.directorOpen ? 1.0 : 0.0
+
+                Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 // Block click-through inside frame
                 MouseArea { anchors.fill: parent }
@@ -581,36 +586,63 @@ PanelWindow {
                         Row {
                             spacing: 8
 
-                            // Accent Mode Pill (Cyan <-> Amber)
-                            Item {
-                                width: 112; height: 28
-                                property bool hov: accMa.containsMouse
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: Theme.radiusSm
-                                    color: parent.hov ? Theme.accentSoft : Theme.bgCard
-                                    border.width: 1
-                                    border.color: parent.hov ? Theme.accent : Theme.borderHairline
-                                }
+                            // Live Optical Palette Strip (Cyan, Tungsten, Dusk/Bi, Prism/Trans, Phosphor, Signal)
+                            Rectangle {
+                                height: 28
+                                width: paletteRow.implicitWidth + 16
+                                radius: Theme.radiusSm
+                                color: Theme.bgCard
+                                border.width: 1
+                                border.color: Theme.borderHairline
+
                                 Row {
+                                    id: paletteRow
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    Rectangle { width: 6; height: 6; radius: 3; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+
                                     Text {
-                                        text: Theme.accentMode === "cyan" ? "OPTIC CYAN" : "TUNGSTEN"
-                                        color: Theme.textPrimary
+                                        text: Theme.accentLabel
+                                        color: Theme.textSecondary
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 9
                                         font.weight: Font.Bold
                                         font.letterSpacing: 1.4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        rightPadding: 2
                                     }
-                                }
-                                MouseArea {
-                                    id: accMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Theme.toggleAccent()
+
+                                    Repeater {
+                                        model: Theme.paletteOrder
+                                        delegate: Item {
+                                            required property string modelData
+                                            readonly property var pal: Theme.palettes[modelData]
+                                            readonly property bool isCur: Theme.accentMode === modelData
+                                            width: isCur ? 22 : 16
+                                            height: 14
+                                            anchors.verticalCenter: parent.verticalCenter
+
+                                            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutExpo } }
+
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 4
+                                                border.width: isCur ? 1.5 : 1
+                                                border.color: isCur ? Theme.textPrimary : Theme.borderHairline
+                                                gradient: Gradient {
+                                                    orientation: Gradient.Horizontal
+                                                    GradientStop { position: 0.0; color: pal.primary }
+                                                    GradientStop { position: 0.5; color: pal.mid }
+                                                    GradientStop { position: 1.0; color: pal.end }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: Theme.setAccent(modelData)
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
@@ -867,7 +899,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                         }
                                         Text {
-                                            text: SystemState.netLabel
+                                            text: "DISK " + SystemState.diskDetail + "  //  " + SystemState.netLabel
                                             color: SystemState.netConnected ? Theme.accent : Theme.textMuted
                                             font.family: Theme.fontMono
                                             font.pixelSize: 9
@@ -892,18 +924,18 @@ PanelWindow {
                                         RadialArc {
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
-                                            value: SystemState.memPercent
-                                            label: "MEM"
-                                            subText: SystemState.memDetail
-                                            arcColor: SystemState.memPercent > 0.85 ? Theme.warn : Theme.textPrimary
+                                            value: SystemState.hasGpu ? SystemState.gpuPercent : SystemState.diskPercent
+                                            label: SystemState.hasGpu ? "GPU" : "DISK"
+                                            arcColor: (SystemState.hasGpu && SystemState.gpuPercent > 0.85) ? Theme.crit : Theme.accent
                                         }
 
                                         RadialArc {
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
-                                            value: SystemState.diskPercent
-                                            label: "DISK"
-                                            arcColor: Theme.textSecondary
+                                            value: SystemState.memPercent
+                                            label: "MEM"
+                                            subText: SystemState.memDetail
+                                            arcColor: SystemState.memPercent > 0.85 ? Theme.warn : Theme.textPrimary
                                         }
 
                                         RadialArc {

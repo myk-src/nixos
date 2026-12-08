@@ -50,6 +50,8 @@
       "match:namespace optic-director, ignore_alpha 0.1"
       "match:namespace optic-wheel, blur on"
       "match:namespace optic-wheel, ignore_alpha 0.2"
+      "match:namespace optic-calendar, blur on"
+      "match:namespace optic-calendar, ignore_alpha 0.2"
       "match:namespace optic-osd, blur on"
       "match:namespace optic-osd, ignore_alpha 0.2"
       "match:namespace optic-notifications, blur on"

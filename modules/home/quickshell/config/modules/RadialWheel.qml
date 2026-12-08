@@ -157,6 +157,13 @@ PanelWindow {
             width: 480
             height: 480
             anchors.centerIn: parent
+            scale: wheelWin.visible ? 1.0 : 0.84
+            rotation: wheelWin.visible ? 0 : -18
+            opacity: wheelWin.visible ? 1.0 : 0.0
+
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+            Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutExpo } }
+            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
             Canvas {
                 id: wheelCanvas

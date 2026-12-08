@@ -32,6 +32,7 @@ ShellRoot {
     // Primary interactive overlays & HUD surfaces
     DirectorOverlay {}
     RadialWheel {}
+    CalendarPopup {}
     OpticalOsd {}
     NotificationToasts {}
 
@@ -51,6 +52,10 @@ ShellRoot {
             SystemState.toggleWheel();
         }
 
+        function toggleCalendar(): void {
+            SystemState.toggleCalendar();
+        }
+
         function toggleBar(): void {
             SystemState.barVisible = !SystemState.barVisible;
         }
@@ -61,6 +66,10 @@ ShellRoot {
 
         function toggleAccent(): void {
             Theme.toggleAccent();
+        }
+
+        function setAccent(mode: string): void {
+            Theme.setAccent(mode);
         }
 
         function toggleDnd(): void {

@@ -83,32 +83,35 @@
       enabled = true;
 
       bezier = [
-        "opticSnap,   0.16, 1, 0.3, 1"
-        "opticDecel,  0, 0.2, 0.4, 1"
-        "easeOutCirc, 0, 0.55, 0.45, 1"
-        "fade_curve,  0, 0.55, 0.45, 1"
+        "opticWhip,   0.05, 0.9, 0.1, 1.0"
+        "opticExpo,   0.16, 1, 0.3, 1"
+        "opticDecel,  0.22, 1, 0.36, 1"
+        "linear,      0, 0, 1, 1"
       ];
 
       animation = [
         # name, enable, speed, curve, style
 
-        # Windows
-        "windowsIn,   1, 3, opticSnap,  popin 92%"
-        "windowsOut,  1, 2, opticDecel, popin 92%"
-        "windowsMove, 1, 3, opticSnap,  slide"
+        # Windows — holographic snap-in & precision glide
+        "windowsIn,   1, 3.2, opticWhip,  popin 84%"
+        "windowsOut,  1, 2.2, opticDecel, popin 88%"
+        "windowsMove, 1, 3.0, opticWhip,  slide"
 
-        # Layers (Quickshell overlays / Director / Radial Wheel)
-        "layersIn,    1, 2.5, opticSnap, fade"
-        "layersOut,   1, 2,   opticDecel, fade"
+        # Layers (Quickshell overlays / Director / Radial Wheel / Calendar)
+        "layersIn,    1, 2.6, opticExpo,  fade"
+        "layersOut,   1, 2.0, opticDecel, fade"
 
-        # Fade
-        "fadeIn,      1, 2.5, fade_curve"
-        "fadeOut,     1, 2.5, fade_curve"
-        "fadeSwitch,  1, 2,   easeOutCirc"
-        "fadeShadow,  1, 6,   easeOutCirc"
+        # Optical Borders — subtle orbiting gradient shimmer around active window
+        "border,      1, 4,   opticExpo"
+        "borderangle, 1, 65,  linear,     loop"
+
+        # Fade & Workspaces — kinetic parallax slide-fade
+        "fadeIn,      1, 2.6, opticExpo"
+        "fadeOut,     1, 2.2, opticDecel"
+        "fadeSwitch,  1, 2.5, opticExpo"
+        "fadeShadow,  1, 6,   opticExpo"
         "fadeDim,     1, 3,   opticDecel"
-        "border,      1, 3,   opticSnap"
-        "workspaces,  1, 3.5, opticSnap, slidefade 12%"
+        "workspaces,  1, 3.6, opticWhip,  slidefade 16%"
       ];
     };
 

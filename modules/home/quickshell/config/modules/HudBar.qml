@@ -244,7 +244,7 @@ PanelWindow {
                 bracketSize: 5
                 restInset: 3
                 restOpacity: 0.25
-                active: clockBox.hovered
+                active: clockBox.hovered || SystemState.calendarOpen
             }
 
             Row {
@@ -278,12 +278,19 @@ PanelWindow {
                 }
             }
 
-            MouseArea {
+                MouseArea {
                 id: clockMa
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: SystemState.toggleDirector(false)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: function(mouse) {
+                    if (mouse.button === Qt.RightButton) {
+                        SystemState.toggleDirector(false);
+                    } else {
+                        SystemState.toggleCalendar();
+                    }
+                }
             }
         }
 
@@ -334,7 +341,7 @@ PanelWindow {
                 }
             }
 
-            // CPU + MEM Mini Radial Gauges
+            // CPU + GPU + MEM Mini Radial Gauges
             Row {
                 spacing: 8
 
@@ -355,6 +362,37 @@ PanelWindow {
                         }
                         Text {
                             text: "CPU " + Math.round(SystemState.cpuPercent * 100) + "%"
+                            color: Theme.textSecondary
+                            font.family: Theme.fontMono
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Hyprland.dispatch("exec [float; center; size 1200 760] ghostty --font-size=12 -e btop")
+                    }
+                }
+
+                Item {
+                    visible: SystemState.hasGpu
+                    width: visible ? (gpuRow.implicitWidth + 6) : 0
+                    height: 24
+                    Row {
+                        id: gpuRow
+                        anchors.centerIn: parent
+                        spacing: 5
+                        RadialArc {
+                            width: 18; height: 18
+                            compact: true
+                            ringWidth: 2
+                            value: SystemState.gpuPercent
+                            arcColor: SystemState.gpuPercent > 0.85 ? Theme.crit : Theme.accent
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "GPU " + Math.round(SystemState.gpuPercent * 100) + "%"
                             color: Theme.textSecondary
                             font.family: Theme.fontMono
                             font.pixelSize: 10

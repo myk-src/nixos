@@ -4,9 +4,83 @@ import QtQuick
 QtObject {
     id: theme
 
-    // Toggleable live via Director or `qs ipc call optic toggleAccent`
-    // "cyan" = Optical Ice-Cyan | "amber" = Warm Tungsten Amber
+    // Curated Monochrome Optical palettes — toggleable live in Director or `qs ipc call optic toggleAccent`
+    // Modes: "cyan" | "amber" | "bi" | "trans" | "emerald" | "crimson"
     property string accentMode: "cyan"
+
+    readonly property var palettes: ({
+        "cyan": {
+            label: "CYAN",
+            primary: "#7DD3FC",
+            mid: "#BAE6FD",
+            end: "#CBD5E1",
+            soft: "#287DD3FC",
+            glow: "#487DD3FC",
+            border: "#997DD3FC",
+            isGradient: false,
+            hyprBorder: "rgba(7dd3fccc) rgba(edf2f744) 45deg"
+        },
+        "amber": {
+            label: "TUNGSTEN",
+            primary: "#E8B96A",
+            mid: "#F0CFA0",
+            end: "#CBD5E1",
+            soft: "#28E8B96A",
+            glow: "#48E8B96A",
+            border: "#99E8B96A",
+            isGradient: false,
+            hyprBorder: "rgba(e8b96acc) rgba(f3dfc144) 45deg"
+        },
+        "bi": {
+            label: "DUSK",
+            // Editorial muted twilight magenta -> lavender -> optical sapphire
+            primary: "#D968A3",
+            mid: "#9278C8",
+            end: "#5E8FE6",
+            soft: "#289278C8",
+            glow: "#44D968A3",
+            border: "#999278C8",
+            isGradient: true,
+            hyprBorder: "rgba(d968a3cc) rgba(9278c8bb) rgba(5e8fe6cc) 45deg"
+        },
+        "trans": {
+            label: "PRISM",
+            // Subtle optical prism chromatic dispersion: glacial cyan -> pearl mist -> muted quartz rose
+            primary: "#7CCAF5",
+            mid: "#E2EAF2",
+            end: "#EAA4BE",
+            soft: "#267CCAF5",
+            glow: "#44EAA4BE",
+            border: "#997CCAF5",
+            isGradient: true,
+            hyprBorder: "rgba(7ccaf5cc) rgba(e2eaf2aa) rgba(eaa4becc) 45deg"
+        },
+        "emerald": {
+            label: "PHOSPHOR",
+            primary: "#6EE7B7",
+            mid: "#5EEAD4",
+            end: "#CBD5E1",
+            soft: "#286EE7B7",
+            glow: "#486EE7B7",
+            border: "#996EE7B7",
+            isGradient: false,
+            hyprBorder: "rgba(6ee7b7cc) rgba(5eead444) 45deg"
+        },
+        "crimson": {
+            label: "SIGNAL",
+            primary: "#F4607A",
+            mid: "#C8B6C0",
+            end: "#94A3B8",
+            soft: "#28F4607A",
+            glow: "#48F4607A",
+            border: "#99F4607A",
+            isGradient: false,
+            hyprBorder: "rgba(f4607acc) rgba(edf2f744) 45deg"
+        }
+    })
+
+    readonly property var paletteOrder: ["cyan", "amber", "bi", "trans", "emerald", "crimson"]
+    readonly property var currentPalette: palettes[accentMode] || palettes["cyan"]
 
     // Surface palette — Monochrome Optical obsidian glass
     readonly property color bgVoid: "#080A0D"
@@ -27,11 +101,16 @@ QtObject {
     readonly property color textSecondary: "#8B98A8"
     readonly property color textMuted: "#526071"
 
-    // Single semantic accent + status tones
-    readonly property color accent: accentMode === "amber" ? "#E8B96A" : "#7DD3FC"
-    readonly property color accentSoft: accentMode === "amber" ? "#30E8B96A" : "#307DD3FC"
-    readonly property color accentGlow: accentMode === "amber" ? "#55E8B96A" : "#557DD3FC"
-    readonly property color accentBorder: accentMode === "amber" ? "#AAE8B96A" : "#AA7DD3FC"
+    // Active semantic accent + gradient stops
+    readonly property color accent: currentPalette.primary
+    readonly property color accentMid: currentPalette.mid
+    readonly property color accentEnd: currentPalette.end
+    readonly property color accentSoft: currentPalette.soft
+    readonly property color accentGlow: currentPalette.glow
+    readonly property color accentBorder: currentPalette.border
+    readonly property bool isGradient: currentPalette.isGradient
+    readonly property string accentLabel: currentPalette.label
+    readonly property string hyprBorderSpec: currentPalette.hyprBorder
 
     readonly property color warn: "#F59E0B"
     readonly property color crit: "#F43F5E"
@@ -47,9 +126,9 @@ QtObject {
     readonly property int radiusLg: 14
 
     // Timing curves
-    readonly property int animFast: 130
-    readonly property int animMed: 210
-    readonly property int animSlow: 320
+    readonly property int animFast: 140
+    readonly property int animMed: 230
+    readonly property int animSlow: 340
 
     // Roman numerals for workspace nodes (1-10)
     readonly property var romanNumerals: ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
@@ -61,7 +140,14 @@ QtObject {
         return String(id);
     }
 
+    function setAccent(mode) {
+        if (palettes[mode]) {
+            accentMode = mode;
+        }
+    }
+
     function toggleAccent() {
-        accentMode = (accentMode === "cyan") ? "amber" : "cyan";
+        var idx = paletteOrder.indexOf(accentMode);
+        accentMode = paletteOrder[(idx + 1) % paletteOrder.length];
     }
 }

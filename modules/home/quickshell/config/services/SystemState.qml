@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
+import "../theme"
 
 Scope {
     id: root
@@ -14,6 +15,7 @@ Scope {
     property bool directorOpen: false
     property bool directorFocusSearch: false
     property bool wheelOpen: false
+    property bool calendarOpen: false
     property bool barVisible: true
     property bool edgeRulersVisible: true
 
@@ -28,6 +30,8 @@ Scope {
 
     // --- Telemetry State ---
     property real cpuPercent: 0.0
+    property real gpuPercent: 0.0
+    property bool hasGpu: false
     property real memPercent: 0.0
     property string memDetail: "0.0 / 0.0G"
     property real diskPercent: 0.0
@@ -41,6 +45,14 @@ Scope {
     property string powerProfile: "balanced"
     property real brightness: 1.0
     property bool hasBrightness: false
+
+    // Sync Hyprland active window border gradient whenever OPTIC palette changes
+    Connections {
+        target: Theme
+        function onAccentModeChanged() {
+            Hyprland.dispatch("keyword general:col.active_border " + Theme.hyprBorderSpec);
+        }
+    }
 
     // --- CPU delta state ---
     property double _prevCpuTotal: 0
@@ -160,6 +172,7 @@ Scope {
     // --- Surface Control Actions ---
     function openDirector(focusSearch) {
         wheelOpen = false;
+        calendarOpen = false;
         directorFocusSearch = !!focusSearch;
         directorOpen = true;
     }
@@ -182,12 +195,27 @@ Scope {
             wheelOpen = false;
         } else {
             directorOpen = false;
+            calendarOpen = false;
             wheelOpen = true;
         }
     }
 
     function closeWheel() {
         wheelOpen = false;
+    }
+
+    function toggleCalendar() {
+        if (calendarOpen) {
+            calendarOpen = false;
+        } else {
+            directorOpen = false;
+            wheelOpen = false;
+            calendarOpen = true;
+        }
+    }
+
+    function closeCalendar() {
+        calendarOpen = false;
     }
 
     // --- Audio / Brightness / Power Actions ---
@@ -261,10 +289,18 @@ Scope {
         }
     }
 
-    // Fast telemetry: CPU + RAM every 2s
+    // Fast telemetry: CPU + GPU + RAM every 2s
     Process {
         id: fastStatsProc
-        command: ["sh", "-c", "head -n1 /proc/stat; awk '/MemTotal|MemAvailable/ {print $1, $2}' /proc/meminfo"]
+        command: [
+            "sh", "-c",
+            "head -n1 /proc/stat; " +
+            "awk '/MemTotal|MemAvailable/ {print $1, $2}' /proc/meminfo; " +
+            "g=\"\"; " +
+            "for f in /sys/class/drm/card*/device/gpu_busy_percent; do [ -r \"$f\" ] && g=$(cat \"$f\" 2>/dev/null) && break; done; " +
+            "if [ -z \"$g\" ] && command -v nvidia-smi >/dev/null 2>&1; then g=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -d ' '); fi; " +
+            "[ -n \"$g\" ] && echo \"GPU:$g\""
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
                 var lines = text.trim().split("\n");
@@ -296,6 +332,12 @@ Scope {
                         memTotal = parseFloat(line.split(/\s+/)[1]) || 0;
                     } else if (line.indexOf("MemAvailable:") === 0) {
                         memAvail = parseFloat(line.split(/\s+/)[1]) || 0;
+                    } else if (line.indexOf("GPU:") === 0) {
+                        var gv = parseFloat(line.slice(4).trim());
+                        if (!isNaN(gv)) {
+                            root.hasGpu = true;
+                            root.gpuPercent = Math.max(0, Math.min(1, gv / 100.0));
+                        }
                     }
                 }
                 if (memTotal > 0) {
