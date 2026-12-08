@@ -147,22 +147,7 @@ in
     recursive = true;
   };
 
-  # Make the OPTIC retrofuturistic / glass / hologram / orbital wallpaper pack immediately
-  # available to waypaper, wallpaper-picker (Super+W), and random-wallpaper
-  home.file = {
-    "Pictures/wallpapers/others/optic_orbital_horizon.jpg".source =
-      ../../../wallpapers/optic/orbital_horizon.jpg;
-    "Pictures/wallpapers/others/optic_holo_rings.jpg".source =
-      ../../../wallpapers/optic/holo_rings.jpg;
-    "Pictures/wallpapers/others/optic_prism_refraction.jpg".source =
-      ../../../wallpapers/optic/prism_refraction.jpg;
-    "Pictures/wallpapers/others/optic_retro_grid.jpg".source =
-      ../../../wallpapers/optic/retro_grid.jpg;
-    "Pictures/wallpapers/others/optic_dusk_atmosphere.jpg".source =
-      ../../../wallpapers/optic/dusk_atmosphere.jpg;
-    "Pictures/wallpapers/others/optic_glass_lenses.jpg".source =
-      ../../../wallpapers/optic/glass_lenses.jpg;
-    "Pictures/wallpapers/others/optic_tungsten_monolith.jpg".source =
-      ../../../wallpapers/optic/tungsten_monolith.jpg;
-  };
+  # Make the Monochrome Optical orbital wallpaper immediately available to waypaper / wallpaper-picker
+  home.file."Pictures/wallpapers/others/optic_orbital_horizon.jpg".source =
+    ../../../wallpapers/optic/orbital_horizon.jpg;
 }
