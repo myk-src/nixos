@@ -117,8 +117,8 @@ QtObject {
     readonly property color ok: "#6EE7B7"
 
     // Fonts (preinstalled in modules/core/fonts.nix)
-    readonly property string fontDisplay: "Public Sans"
-    readonly property string fontMono: "Maple Mono"
+    readonly property string fontDisplay: "Space Grotesk"
+    readonly property string fontMono: "CommitMono"
 
     // Architectural corner radii (matches Hyprland rounding = 10)
     readonly property int radiusSm: 6

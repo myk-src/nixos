@@ -7,14 +7,12 @@
     settings = {
       ##### Font #####
       font-family = [
-        "Maple Mono"
-        # "DejaVu Sans"
+        "CommitMono"
+        "Symbols Nerd Font Mono"
       ];
       font-size = if (host == "p14s") then 20 else 16;
       font-feature = [
         "calt"
-        "cv66"
-        "ss05"
       ];
 
       scrollback-limit = 100000000;

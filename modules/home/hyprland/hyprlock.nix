@@ -85,7 +85,7 @@
         {
           text = "OPTIC // ${host} // TERMINAL LOCKED";
           font_size = 11;
-          font_family = "Public Sans Bold";
+          font_family = "Space Grotesk Bold";
           color = "rgba(139, 152, 168, 0.9)";
           position = "0, -38";
           halign = "center";
@@ -95,7 +95,7 @@
         {
           text = ''cmd[update:1000] echo "$(date +'%H:%M')"'';
           font_size = 104;
-          font_family = "Maple Mono Bold";
+          font_family = "CommitMono Bold";
           shadow_passes = 2;
           shadow_size = 6;
           shadow_color = "rgba(5, 7, 10, 0.7)";
@@ -108,7 +108,7 @@
         {
           text = ''cmd[update:1000] echo "SEC // $(date +'%S')"'';
           font_size = 12;
-          font_family = "Maple Mono";
+          font_family = "CommitMono";
           color = "rgba(125, 211, 252, 0.85)";
           position = "0, 16";
           halign = "center";
@@ -118,7 +118,7 @@
         {
           text = ''cmd[update:1000] echo "$(date +'%A  //  %d %B %Y' | tr '[:lower:]' '[:upper:]')"'';
           font_size = 12;
-          font_family = "Public Sans";
+          font_family = "Space Grotesk";
           color = "rgba(139, 152, 168, 0.88)";
           position = "0, -14";
           halign = "center";
@@ -128,7 +128,7 @@
         {
           text = "OPERATOR // $USER";
           font_size = 11;
-          font_family = "Public Sans Bold";
+          font_family = "Space Grotesk Bold";
           color = "rgba(139, 152, 168, 0.85)";
           position = "0, 214";
           halign = "center";
@@ -147,7 +147,7 @@
           dots_center = true;
 
           font_color = "rgba(237, 242, 247, 0.95)";
-          font_family = "Maple Mono";
+          font_family = "CommitMono";
 
           outer_color = "rgba(125, 211, 252, 0.65)";
           inner_color = "rgba(10, 13, 18, 0.76)";

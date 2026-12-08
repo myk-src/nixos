@@ -9,4 +9,5 @@
   fetch = pkgs.callPackage ./fetch { };
   maple-mono-custom = pkgs.callPackage ./maple-mono { inherit inputs; };
   pomo = pkgs.callPackage ./pomo { };
+  space-grotesk = pkgs.callPackage ./space-grotesk { };
 }

@@ -7,8 +7,8 @@
       "window.titleBarStyle" = "custom"; # needed otherwise vscode crashes, see https://github.com/NixOS/nixpkgs/issues/246509
 
       "window.menuBarVisibility" = "toggle";
-      "editor.fontFamily" = "'Maple Mono', 'SymbolsNerdFont', 'monospace', monospace";
-      "terminal.integrated.fontFamily" = "'Maple Mono', 'SymbolsNerdFont'";
+      "editor.fontFamily" = "'CommitMono', 'Symbols Nerd Font Mono', 'SymbolsNerdFont', 'monospace', monospace";
+      "terminal.integrated.fontFamily" = "'CommitMono', 'Symbols Nerd Font Mono', 'SymbolsNerdFont'";
       "editor.fontSize" = 18;
       "editor.rulers" = [ 100 ];
       "workbench.colorTheme" = "Gruvbox Dark Hard";

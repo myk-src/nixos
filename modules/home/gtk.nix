@@ -20,7 +20,7 @@ in
   gtk = {
     enable = true;
     font = {
-      name = "Public Sans";
+      name = "Space Grotesk";
       size = if (host == "p14s") then 12 else 11;
     };
     theme = {
