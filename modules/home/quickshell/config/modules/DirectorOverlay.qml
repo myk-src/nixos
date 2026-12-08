@@ -30,7 +30,9 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "optic-director"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: SystemState.directorOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Keep Exclusive constant for the mapped lifetime so Hyprland never hits its
+    // Exclusive->None interactivity-change focus-loss bug; unmapping cleanly refocuses.
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     // Holographic staged enter / reverse-exit choreography progress (0..1)
     property real stageBg: 0.0
@@ -526,6 +528,9 @@ PanelWindow {
                 focusTimer.restart();
             } else {
                 enterAnim.stop();
+                focusTimer.stop();
+                // Hand active focus to a plain non-text Item so Qt sends zwp_text_input_v3::disable
+                dirFocusSink.forceActiveFocus();
                 if (dirWin._mounted) {
                     exitAnim.restart();
                 }
@@ -596,6 +601,8 @@ PanelWindow {
         id: rootFocus
         anchors.fill: parent
         focus: true
+
+        Item { id: dirFocusSink }
 
         Keys.onEscapePressed: SystemState.closeDirector()
         Keys.onTabPressed: {

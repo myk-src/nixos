@@ -27,7 +27,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "optic-wallpapers"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: SystemState.wallpaperOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Keep Exclusive constant while mapped so Hyprland refocuses the previous window on unmap
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     property real reveal: 0.0
     property string query: ""
@@ -144,6 +145,9 @@ PanelWindow {
                 wpFocusTimer.restart();
             } else {
                 openAnim.stop();
+                wpFocusTimer.stop();
+                // Hand active focus to a plain non-text Item so Qt sends zwp_text_input_v3::disable
+                wpFocusSink.forceActiveFocus();
                 if (wpWin._mounted) closeAnim.restart();
             }
         }
@@ -153,6 +157,8 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: SystemState.closeWallpapers()
+
+        Item { id: wpFocusSink }
 
         // Dim veil (click outside closes)
         Rectangle {
