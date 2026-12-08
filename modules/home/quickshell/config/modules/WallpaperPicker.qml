@@ -28,6 +28,9 @@ PanelWindow {
     WlrLayershell.namespace: "optic-wallpapers"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: SystemState.wallpaperOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: SystemState.wallpaperOpen ? null : wpEmptyMask
+
+    Region { id: wpEmptyMask }
 
     property real reveal: 0.0
     property string query: ""
@@ -114,6 +117,7 @@ PanelWindow {
         onFinished: {
             if (!SystemState.wallpaperOpen) {
                 wpWin._mounted = false;
+                SystemState.restoreFocusTarget();
             }
         }
     }
@@ -140,18 +144,24 @@ PanelWindow {
                 wpWin.selectedIdx = 0;
                 if (!listProc.running) listProc.running = true;
                 openAnim.restart();
+                wpRootFocus.focus = true;
+                wpSearch.focus = true;
                 wpSearch.forceActiveFocus();
                 wpFocusTimer.restart();
             } else {
                 openAnim.stop();
+                wpFocusTimer.stop();
+                wpSearch.focus = false;
+                wpRootFocus.focus = false;
                 if (wpWin._mounted) closeAnim.restart();
             }
         }
     }
 
     FocusScope {
+        id: wpRootFocus
         anchors.fill: parent
-        focus: true
+        focus: SystemState.wallpaperOpen
         Keys.onEscapePressed: SystemState.closeWallpapers()
 
         // Dim veil (click outside closes)
