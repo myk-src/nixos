@@ -173,15 +173,28 @@ PanelWindow {
                             active: wsNode.isActive
                         }
 
-                        // Active bottom accent tick
+                        // Active bottom accent tick (renders 3-stop gradient for Dusk/Prism)
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 1
-                            width: wsNode.isActive ? 14 : (wsNode.isOccupied ? 4 : 0)
-                            height: 1.5
+                            width: wsNode.isActive ? 18 : (wsNode.isOccupied ? 4 : 0)
+                            height: 2
+                            radius: 1
                             color: wsNode.isActive ? Theme.accent : Theme.textSecondary
                             Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+
+                            Rectangle {
+                                visible: wsNode.isActive && Theme.isGradient
+                                anchors.fill: parent
+                                radius: parent.radius
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: Theme.accent }
+                                    GradientStop { position: 0.5; color: Theme.accentMid }
+                                    GradientStop { position: 1.0; color: Theme.accentEnd }
+                                }
+                            }
                         }
 
                         Text {
@@ -388,7 +401,8 @@ PanelWindow {
                             compact: true
                             ringWidth: 2
                             value: SystemState.gpuPercent
-                            arcColor: SystemState.gpuPercent > 0.85 ? Theme.crit : Theme.accent
+                            reverseGradient: true
+                            arcColor: SystemState.gpuPercent > 0.85 ? Theme.crit : Theme.accentEnd
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {

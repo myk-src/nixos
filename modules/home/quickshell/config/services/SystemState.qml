@@ -50,7 +50,7 @@ Scope {
     Connections {
         target: Theme
         function onAccentModeChanged() {
-            Hyprland.dispatch("keyword general:col.active_border " + Theme.hyprBorderSpec);
+            Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", Theme.hyprBorderSpec]);
         }
     }
 

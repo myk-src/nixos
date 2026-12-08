@@ -601,6 +601,8 @@ PanelWindow {
                                     spacing: 6
 
                                     Text {
+                                        width: 58
+                                        horizontalAlignment: Text.AlignRight
                                         text: Theme.accentLabel
                                         color: Theme.textSecondary
                                         font.family: Theme.fontDisplay
@@ -741,6 +743,22 @@ PanelWindow {
                             color: Theme.bgCard
                             border.width: 1
                             border.color: searchField.activeFocus ? Theme.accentBorder : Theme.borderHairline
+                            clip: true
+
+                            Rectangle {
+                                visible: Theme.isGradient
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 2
+                                opacity: searchField.activeFocus ? 0.9 : 0.45
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: Theme.accent }
+                                    GradientStop { position: 0.5; color: Theme.accentMid }
+                                    GradientStop { position: 1.0; color: Theme.accentEnd }
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -926,7 +944,8 @@ PanelWindow {
                                             Layout.fillHeight: true
                                             value: SystemState.hasGpu ? SystemState.gpuPercent : SystemState.diskPercent
                                             label: SystemState.hasGpu ? "GPU" : "DISK"
-                                            arcColor: (SystemState.hasGpu && SystemState.gpuPercent > 0.85) ? Theme.crit : Theme.accent
+                                            reverseGradient: true
+                                            arcColor: (SystemState.hasGpu && SystemState.gpuPercent > 0.85) ? Theme.crit : Theme.accentEnd
                                         }
 
                                         RadialArc {
@@ -935,7 +954,8 @@ PanelWindow {
                                             value: SystemState.memPercent
                                             label: "MEM"
                                             subText: SystemState.memDetail
-                                            arcColor: SystemState.memPercent > 0.85 ? Theme.warn : Theme.textPrimary
+                                            useThemeGradient: false
+                                            arcColor: SystemState.memPercent > 0.85 ? Theme.warn : (Theme.isGradient ? Theme.accentMid : Theme.textPrimary)
                                         }
 
                                         RadialArc {

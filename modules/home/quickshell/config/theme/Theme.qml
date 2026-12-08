@@ -33,27 +33,27 @@ QtObject {
         },
         "bi": {
             label: "DUSK",
-            // Editorial muted twilight magenta -> lavender -> optical sapphire
-            primary: "#D968A3",
-            mid: "#9278C8",
-            end: "#5E8FE6",
-            soft: "#289278C8",
-            glow: "#44D968A3",
-            border: "#999278C8",
+            // Editorial muted twilight magenta -> lavender -> optical sapphire blue
+            primary: "#E05A9E",
+            mid: "#9B72CF",
+            end: "#4F86F7",
+            soft: "#2A9B72CF",
+            glow: "#44E05A9E",
+            border: "#AA9B72CF",
             isGradient: true,
-            hyprBorder: "rgba(d968a3cc) rgba(9278c8bb) rgba(5e8fe6cc) 45deg"
+            hyprBorder: "rgba(e05a9edd) rgba(9b72cfcc) rgba(4f86f7dd) 45deg"
         },
         "trans": {
             label: "PRISM",
-            // Subtle optical prism chromatic dispersion: glacial cyan -> pearl mist -> muted quartz rose
-            primary: "#7CCAF5",
-            mid: "#E2EAF2",
-            end: "#EAA4BE",
-            soft: "#267CCAF5",
-            glow: "#44EAA4BE",
-            border: "#997CCAF5",
+            // Optical glass prism refraction: glacial blue -> pearl white -> quartz pink
+            primary: "#72C8F8",
+            mid: "#EDF2F7",
+            end: "#F29CC0",
+            soft: "#2672C8F8",
+            glow: "#44F29CC0",
+            border: "#AAF29CC0",
             isGradient: true,
-            hyprBorder: "rgba(7ccaf5cc) rgba(e2eaf2aa) rgba(eaa4becc) 45deg"
+            hyprBorder: "rgba(72c8f8dd) rgba(edf2f7cc) rgba(f29cc0dd) 45deg"
         },
         "emerald": {
             label: "PHOSPHOR",
@@ -138,6 +138,29 @@ QtObject {
             return romanNumerals[id - 1];
         }
         return String(id);
+    }
+
+    // Smoothly interpolate across the 3-stop palette for t in [0..1]
+    function gradientAt(t) {
+        var clamped = Math.max(0, Math.min(1, t));
+        if (!isGradient) return accent;
+        if (clamped <= 0.5) {
+            var k1 = clamped * 2.0;
+            return Qt.rgba(
+                accent.r + (accentMid.r - accent.r) * k1,
+                accent.g + (accentMid.g - accent.g) * k1,
+                accent.b + (accentMid.b - accent.b) * k1,
+                1.0
+            );
+        } else {
+            var k2 = (clamped - 0.5) * 2.0;
+            return Qt.rgba(
+                accentMid.r + (accentEnd.r - accentMid.r) * k2,
+                accentMid.g + (accentEnd.g - accentMid.g) * k2,
+                accentMid.b + (accentEnd.b - accentMid.b) * k2,
+                1.0
+            );
+        }
     }
 
     function setAccent(mode) {

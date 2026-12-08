@@ -127,14 +127,24 @@ Scope {
             }
         }
 
-        // Bottom-up optical telemetry fill hairline
+        // Bottom-up optical telemetry fill hairline (3-stop vertical gradient in Dusk/Prism)
         Rectangle {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            width: 1.5
+            width: 2
             height: parent.loadHeight
-            color: SystemState.cpuPercent > 0.85 ? Theme.crit : Theme.accent
-            opacity: 0.55
+            color: SystemState.cpuPercent > 0.85 ? Theme.crit : Theme.accentEnd
+            opacity: 0.72
+
+            Rectangle {
+                visible: Theme.isGradient && SystemState.cpuPercent <= 0.85
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.accent }
+                    GradientStop { position: 0.5; color: Theme.accentMid }
+                    GradientStop { position: 1.0; color: Theme.accentEnd }
+                }
+            }
         }
     }
 }

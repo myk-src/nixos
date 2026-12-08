@@ -2,7 +2,7 @@ import QtQuick
 import "../theme"
 
 // JARVIS-inspired concentric segmented optical telemetry ring
-// Supports smooth multi-stop optical gradients when gradient accent modes are active.
+// Renders smooth 3-stop optical gradients (e.g. Dusk / Prism) reliably via Qt.colorEqual.
 Item {
     id: root
 
@@ -12,6 +12,7 @@ Item {
     property string subText: ""
     property color arcColor: Theme.accent
     property bool useThemeGradient: true
+    property bool reverseGradient: false
     property real ringWidth: 2.5
     property bool compact: false
     property bool showTicks: !compact
@@ -81,21 +82,32 @@ Item {
             // Active sweep arc
             if (clamped > 0.004) {
                 var endAngle = startAngle + clamped * Math.PI * 2;
-                var strokeStyleVal = root.arcColor.toString();
+                var isThemeGrad = root.useThemeGradient && Theme.isGradient && (Qt.colorEqual(root.arcColor, Theme.accent) || Qt.colorEqual(root.arcColor, Theme.accentEnd));
 
-                // Apply subtle 3-stop gradient when a gradient optical theme is active and arc uses Theme.accent
-                if (root.useThemeGradient && Theme.isGradient && root.arcColor === Theme.accent) {
+                var strokeStyleVal = root.arcColor.toString();
+                var glowColorVal = Qt.rgba(root.arcColor.r, root.arcColor.g, root.arcColor.b, 0.24).toString();
+
+                if (isThemeGrad) {
+                    var c0 = root.reverseGradient ? Theme.accentEnd : Theme.accent;
+                    var c1 = Theme.accentMid;
+                    var c2 = root.reverseGradient ? Theme.accent : Theme.accentEnd;
                     var grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-                    grad.addColorStop(0.0, Theme.accent.toString());
-                    grad.addColorStop(0.5, Theme.accentMid.toString());
-                    grad.addColorStop(1.0, Theme.accentEnd.toString());
+                    grad.addColorStop(0.0, c0.toString());
+                    grad.addColorStop(0.5, c1.toString());
+                    grad.addColorStop(1.0, c2.toString());
                     strokeStyleVal = grad;
+
+                    var gGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+                    gGrad.addColorStop(0.0, Qt.rgba(c0.r, c0.g, c0.b, 0.26).toString());
+                    gGrad.addColorStop(0.5, Qt.rgba(c1.r, c1.g, c1.b, 0.22).toString());
+                    gGrad.addColorStop(1.0, Qt.rgba(c2.r, c2.g, c2.b, 0.26).toString());
+                    glowColorVal = gGrad;
                 }
 
                 // Soft optical glow halo
                 ctx.beginPath();
                 ctx.arc(cx, cy, r, startAngle, endAngle);
-                ctx.strokeStyle = Qt.rgba(root.arcColor.r, root.arcColor.g, root.arcColor.b, 0.24).toString();
+                ctx.strokeStyle = glowColorVal;
                 ctx.lineWidth = root.ringWidth + 3;
                 ctx.stroke();
 

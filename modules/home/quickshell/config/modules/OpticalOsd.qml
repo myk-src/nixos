@@ -112,8 +112,9 @@ PanelWindow {
                             readonly property bool lit: !SystemState.osdMuted && SystemState.osdValue >= (threshold - 0.025)
                             width: (parent.width - 19 * 3) / 20
                             height: lit ? 8 : 5
+                            radius: 1
                             anchors.verticalCenter: parent.verticalCenter
-                            color: lit ? Theme.accent : Theme.tickDim
+                            color: lit ? Theme.gradientAt(index / 19.0) : Theme.tickDim
                             Behavior on color { ColorAnimation { duration: 80 } }
                         }
                     }

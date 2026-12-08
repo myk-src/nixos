@@ -1,7 +1,7 @@
 import QtQuick
 import "../theme"
 
-// Rounded optical obsidian plate with 1px hairline border and optional left accent rail
+// Rounded optical obsidian plate with 1px hairline border and optional gradient left accent rail
 Rectangle {
     id: root
 
@@ -33,5 +33,16 @@ Rectangle {
         width: 2
         radius: 1
         color: root.accentBarColor
+
+        Rectangle {
+            visible: Theme.isGradient && Qt.colorEqual(root.accentBarColor, Theme.accent)
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.accent }
+                GradientStop { position: 0.5; color: Theme.accentMid }
+                GradientStop { position: 1.0; color: Theme.accentEnd }
+            }
+        }
     }
 }

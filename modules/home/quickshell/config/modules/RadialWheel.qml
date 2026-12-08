@@ -219,8 +219,17 @@ PanelWindow {
                         ctx.fillStyle = isHov ? Theme.accentSoft.toString() : Theme.bgGlassHeavy.toString();
                         ctx.fill();
 
+                        var rimStyle = Theme.accent.toString();
+                        if (Theme.isGradient) {
+                            var rg = ctx.createLinearGradient(cx - rOut, cy - rOut, cx + rOut, cy + rOut);
+                            rg.addColorStop(0.0, Theme.accent.toString());
+                            rg.addColorStop(0.5, Theme.accentMid.toString());
+                            rg.addColorStop(1.0, Theme.accentEnd.toString());
+                            rimStyle = rg;
+                        }
+
                         ctx.lineWidth = isHov ? 1.6 : 1;
-                        ctx.strokeStyle = isHov ? Theme.accent.toString() : Theme.borderHairline.toString();
+                        ctx.strokeStyle = isHov ? rimStyle : Theme.borderHairline.toString();
                         ctx.stroke();
 
                         // Bright outer kinetic rim highlight on active wedge
@@ -228,7 +237,7 @@ PanelWindow {
                             ctx.beginPath();
                             ctx.arc(cx, cy, rOut + 5, a0 + 0.03, a1 - 0.03, false);
                             ctx.lineWidth = 2.5;
-                            ctx.strokeStyle = Theme.accent.toString();
+                            ctx.strokeStyle = rimStyle;
                             ctx.stroke();
                         }
                     }
