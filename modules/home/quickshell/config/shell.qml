@@ -33,6 +33,7 @@ ShellRoot {
     DirectorOverlay {}
     RadialWheel {}
     CalendarPopup {}
+    WallpaperPicker {}
     OpticalOsd {}
     NotificationToasts {}
 
@@ -54,6 +55,10 @@ ShellRoot {
 
         function toggleCalendar(): void {
             SystemState.toggleCalendar();
+        }
+
+        function toggleWallpapers(): void {
+            SystemState.toggleWallpapers();
         }
 
         function toggleBar(): void {
@@ -101,7 +106,7 @@ ShellRoot {
         }
 
         function isOverlayOpen(): bool {
-            return SystemState.directorOpen || SystemState.wheelOpen || SystemState.calendarOpen;
+            return SystemState.directorOpen || SystemState.wheelOpen || SystemState.calendarOpen || SystemState.wallpaperOpen;
         }
     }
 }

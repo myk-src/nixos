@@ -130,6 +130,40 @@ noise_reduction = 55
 EOF
     exec ${pkgs.cava}/bin/cava -p "$cfg" 2>/dev/null
   '';
+
+  opticListWallpapers = pkgs.writeScriptBin "optic-list-wallpapers" ''
+    #!${pkgs.python3}/bin/python3
+    import json
+    import os
+
+    home = os.path.expanduser("~")
+    wp_dir = os.path.join(home, "Pictures", "wallpapers", "optic")
+    if not os.path.isdir(wp_dir):
+        wp_dir = os.path.join(home, "Pictures", "wallpapers", "others")
+
+    cur_link = os.path.join(home, "Pictures", "wallpapers", "wallpaper")
+    active_real = os.path.realpath(cur_link) if os.path.exists(cur_link) else ""
+
+    exts = (".png", ".jpg", ".jpeg", ".webp")
+    items = []
+    if os.path.isdir(wp_dir):
+        for fname in sorted(os.listdir(wp_dir)):
+            if not fname.lower().endswith(exts):
+                continue
+            full = os.path.join(wp_dir, fname)
+            if not os.path.isfile(full):
+                continue
+            stem = os.path.splitext(fname)[0]
+            label = stem.replace("_", " ").replace("-", " ").upper()
+            items.append({
+                "name": fname,
+                "label": label,
+                "path": full,
+                "active": os.path.realpath(full) == active_real,
+            })
+
+    print(json.dumps(items))
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -139,6 +173,7 @@ in
     opticScanApps
     opticKillActive
     opticCavaStream
+    opticListWallpapers
   ];
 
   # Deploy the OPTIC Hybrid FUI Quickshell configuration to ~/.config/quickshell
@@ -147,7 +182,9 @@ in
     recursive = true;
   };
 
-  # Make the Monochrome Optical orbital wallpaper immediately available to waypaper / wallpaper-picker
-  home.file."Pictures/wallpapers/others/optic_orbital_horizon.jpg".source =
-    ../../../wallpapers/optic/orbital_horizon.jpg;
+  # Deploy curated renamed OPTIC wallpaper collection to ~/Pictures/wallpapers/optic
+  home.file."Pictures/wallpapers/optic" = {
+    source = ../../../wallpapers/optic;
+    recursive = true;
+  };
 }

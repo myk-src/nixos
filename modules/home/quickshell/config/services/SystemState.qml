@@ -16,6 +16,7 @@ Scope {
     property bool directorFocusSearch: false
     property bool wheelOpen: false
     property bool calendarOpen: false
+    property bool wallpaperOpen: false
     property bool barVisible: true
     property bool edgeRulersVisible: true
 
@@ -177,6 +178,7 @@ Scope {
     function openDirector(focusSearch) {
         wheelOpen = false;
         calendarOpen = false;
+        wallpaperOpen = false;
         directorFocusSearch = !!focusSearch;
         directorOpen = true;
     }
@@ -200,6 +202,7 @@ Scope {
         } else {
             directorOpen = false;
             calendarOpen = false;
+            wallpaperOpen = false;
             wheelOpen = true;
         }
     }
@@ -214,12 +217,28 @@ Scope {
         } else {
             directorOpen = false;
             wheelOpen = false;
+            wallpaperOpen = false;
             calendarOpen = true;
         }
     }
 
     function closeCalendar() {
         calendarOpen = false;
+    }
+
+    function toggleWallpapers() {
+        if (wallpaperOpen) {
+            wallpaperOpen = false;
+        } else {
+            directorOpen = false;
+            wheelOpen = false;
+            calendarOpen = false;
+            wallpaperOpen = true;
+        }
+    }
+
+    function closeWallpapers() {
+        wallpaperOpen = false;
     }
 
     // --- Audio / Brightness / Power Actions ---

@@ -34,7 +34,7 @@
       "$mod SHIFT, R, exec, qs ipc call optic toggleRulers"
       "$mod SHIFT, A, exec, qs ipc call optic toggleAccent"
       "$mod, C ,exec, hyprpicker -a"
-      "$mod, W,exec, wallpaper-picker"
+      "$mod, W, exec, qs ipc call optic toggleWallpapers"
       "$mod SHIFT, W,exec, hyprctl dispatch exec '[float; size 925 615] waypaper'"
       "$mod, N, exec, qs ipc call optic toggleDirector"
       "$mod SHIFT, N, exec, qs ipc call optic toggleDnd"
