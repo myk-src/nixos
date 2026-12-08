@@ -15,7 +15,7 @@
       "ALT, Return, exec, [float; size 1111 700] ghostty"
       "$mod SHIFT, Return, exec, [fullscreen] ghostty"
       "$mod, B, exec, [workspace 1 silent] google-chrome"
-      "$mod, Q, killactive,"
+      "$mod, Q, exec, optic-killactive"
       "$mod, F, fullscreen, 1"
       "$mod SHIFT, F, fullscreen, 0"
       "$mod, Space, exec, toggle-float"

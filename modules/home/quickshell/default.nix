@@ -74,6 +74,37 @@ let
 
     print(json.dumps(sorted(seen.values(), key=lambda x: x["name"].lower())))
   '';
+
+  opticKillActive = pkgs.writeShellScriptBin "optic-killactive" ''
+    # Guard Super+Q so it never kills Quickshell or closes windows behind an open OPTIC overlay.
+    if ${pkgs.procps}/bin/pgrep -x quickshell >/dev/null 2>&1 || ${pkgs.procps}/bin/pgrep -f '[.]quickshell-wrapped' >/dev/null 2>&1; then
+      overlay_open="$(${pkgs.coreutils}/bin/timeout 0.25 ${pkgs.quickshell}/bin/qs ipc call optic isOverlayOpen 2>/dev/null | ${pkgs.coreutils}/bin/tr -d '[:space:]' || true)"
+      if [ "$overlay_open" = "true" ]; then
+        exit 0
+      fi
+    fi
+
+    active_json="$(hyprctl activewindow -j 2>/dev/null || true)"
+    if [ -z "$active_json" ]; then
+      exit 0
+    fi
+
+    addr="$(printf '%s' "$active_json" | ${pkgs.jq}/bin/jq -r '.address // ""' 2>/dev/null || true)"
+    if [ -z "$addr" ] || [ "$addr" = "null" ]; then
+      exit 0
+    fi
+
+    win_meta="$(printf '%s' "$active_json" | ${pkgs.jq}/bin/jq -r '(.class // "") + "|" + (.initialClass // "") + "|" + (.title // "")' 2>/dev/null || true)"
+    case "''${win_meta,,}" in
+      *quickshell*|*optic-*)
+        exit 0
+        ;;
+    esac
+
+    # Close ONLY the verified non-Quickshell toplevel window by exact address so Hyprland
+    # never routes killactive to a layer-shell surface.
+    exec hyprctl dispatch closewindow "address:$addr"
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -81,6 +112,7 @@ in
     qt6.qtwayland
     qt6.qtsvg
     opticScanApps
+    opticKillActive
   ];
 
   # Deploy the OPTIC Hybrid FUI Quickshell configuration to ~/.config/quickshell

@@ -99,5 +99,9 @@ ShellRoot {
         function cyclePowerProfile(): void {
             SystemState.cyclePowerProfile();
         }
+
+        function isOverlayOpen(): bool {
+            return SystemState.directorOpen || SystemState.wheelOpen || SystemState.calendarOpen;
+        }
     }
 }
