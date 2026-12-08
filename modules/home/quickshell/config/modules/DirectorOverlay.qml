@@ -16,7 +16,8 @@ import "../components"
 PanelWindow {
     id: dirWin
 
-    visible: SystemState.directorOpen
+    property bool _mounted: false
+    visible: SystemState.directorOpen || _mounted
     color: "transparent"
 
     anchors {
@@ -30,6 +31,39 @@ PanelWindow {
     WlrLayershell.namespace: "optic-director"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: SystemState.directorOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // Holographic staged enter / reverse-exit choreography progress (0..1)
+    property real stageBg: 0.0
+    property real stageLines: 0.0
+    property real stageHeader: 0.0
+    property real stageSearch: 0.0
+    property real stageSec1: 0.0
+    property real stageSec2: 0.0
+    property real stageSec3: 0.0
+
+    onStageLinesChanged: gridCanvas.requestPaint()
+
+    // Live 24-band audio spectrum (0..1) from optic-cava-stream while Director is open
+    property var audioBars: []
+
+    Process {
+        id: cavaProc
+        running: dirWin._mounted && SystemState.directorOpen
+        command: ["optic-cava-stream"]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var parts = line.trim().split(";");
+                if (parts.length < 4) return;
+                var out = [];
+                for (var i = 0; i < parts.length; i++) {
+                    if (parts[i].length === 0) continue;
+                    var v = parseFloat(parts[i]);
+                    if (!isNaN(v)) out.push(Math.max(0.0, Math.min(1.0, v / 100.0)));
+                }
+                if (out.length > 0) dirWin.audioBars = out;
+            }
+        }
+    }
 
     property string searchQuery: ""
     property string searchMode: "all"       // "all" | "apps" | "files" | "cmd"
@@ -390,18 +424,119 @@ PanelWindow {
         fileSearchDebounce.restart();
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            searchQuery = "";
-            searchMode = "all";
-            selectedIdx = 0;
-            fileResults = [];
-            searchField.text = "";
-            if (scannedApps.length === 0 && !appScanProc.running) {
-                appScanProc.running = true;
+    // Staged Holographic Boot-Up (~540ms total):
+    // Backdrop + Drawn Grid/Reticle Lines -> Top Header -> Search Bar -> SEC-01 -> SEC-02 -> SEC-03
+    ParallelAnimation {
+        id: enterAnim
+
+        NumberAnimation { target: dirWin; property: "stageBg"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 15 }
+            NumberAnimation { target: dirWin; property: "stageLines"; to: 1.0; duration: 280; easing.type: Easing.OutExpo }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 130 }
+            NumberAnimation { target: dirWin; property: "stageHeader"; to: 1.0; duration: 185; easing.type: Easing.OutExpo }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 175 }
+            NumberAnimation { target: dirWin; property: "stageSearch"; to: 1.0; duration: 195; easing.type: Easing.OutExpo }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 235 }
+            NumberAnimation { target: dirWin; property: "stageSec1"; to: 1.0; duration: 210; easing.type: Easing.OutExpo }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 295 }
+            NumberAnimation { target: dirWin; property: "stageSec2"; to: 1.0; duration: 210; easing.type: Easing.OutExpo }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 355 }
+            NumberAnimation { target: dirWin; property: "stageSec3"; to: 1.0; duration: 210; easing.type: Easing.OutExpo }
+        }
+    }
+
+    // Mirror-Reverse Holographic Collapse (~405ms total):
+    // SEC-03 -> SEC-02 -> SEC-01 -> Search Bar -> Top Header -> Retracting Lines + Backdrop
+    ParallelAnimation {
+        id: exitAnim
+
+        NumberAnimation { target: dirWin; property: "stageSec3"; to: 0.0; duration: 135; easing.type: Easing.InCubic }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 45 }
+            NumberAnimation { target: dirWin; property: "stageSec2"; to: 0.0; duration: 135; easing.type: Easing.InCubic }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 90 }
+            NumberAnimation { target: dirWin; property: "stageSec1"; to: 0.0; duration: 135; easing.type: Easing.InCubic }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 140 }
+            NumberAnimation { target: dirWin; property: "stageSearch"; to: 0.0; duration: 130; easing.type: Easing.InCubic }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 175 }
+            NumberAnimation { target: dirWin; property: "stageHeader"; to: 0.0; duration: 130; easing.type: Easing.InCubic }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 215 }
+            NumberAnimation { target: dirWin; property: "stageLines"; to: 0.0; duration: 185; easing.type: Easing.InExpo }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 230 }
+            NumberAnimation { target: dirWin; property: "stageBg"; to: 0.0; duration: 175; easing.type: Easing.InCubic }
+        }
+
+        onFinished: {
+            if (!SystemState.directorOpen) {
+                dirWin._mounted = false;
+                dirWin.audioBars = [];
             }
-            searchField.forceActiveFocus();
-            focusTimer.restart();
+        }
+    }
+
+    Connections {
+        target: SystemState
+        function onDirectorOpenChanged() {
+            if (SystemState.directorOpen) {
+                exitAnim.stop();
+                dirWin._mounted = true;
+                dirWin.searchQuery = "";
+                dirWin.searchMode = "all";
+                dirWin.selectedIdx = 0;
+                dirWin.fileResults = [];
+                searchField.text = "";
+                if (dirWin.scannedApps.length === 0 && !appScanProc.running) {
+                    appScanProc.running = true;
+                }
+                enterAnim.restart();
+                searchField.forceActiveFocus();
+                focusTimer.restart();
+            } else {
+                enterAnim.stop();
+                if (dirWin._mounted) {
+                    exitAnim.restart();
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: Theme
+        function onAccentModeChanged() {
+            gridCanvas.requestPaint();
         }
     }
 
@@ -479,35 +614,151 @@ PanelWindow {
             }
         }
 
+        // Stage 0a: Obsidian frosted glass backdrop veil
         Rectangle {
+            id: bgVeil
             anchors.fill: parent
             color: Theme.bgOverlay
+            opacity: dirWin.stageBg
+        }
 
-            Canvas {
-                anchors.fill: parent
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
+        // Stage 0b: Live-drawn architectural drafting grid, crosshair axes & concentric reticle arcs
+        Canvas {
+            id: gridCanvas
+            anchors.fill: parent
+            antialiasing: true
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                var p = dirWin.stageLines;
+                if (p <= 0.002 || width <= 2 || height <= 2) return;
 
+                function rgbaStr(c, a) {
+                    return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + a.toFixed(3) + ")";
+                }
+
+                var cx = width / 2;
+                var cy = height / 2;
+                var halfW = width / 2;
+                var halfH = height / 2;
+                var step = 120;
+
+                // 1. Drafting grid lines radiating outward from screen center
+                ctx.lineWidth = 1;
+                for (var x = step; x < width; x += step) {
+                    var normDx = Math.abs(x - cx) / Math.max(1, halfW);
+                    var lp = Math.max(0, Math.min(1, (p - normDx * 0.28) / 0.72));
+                    if (lp <= 0) continue;
+                    var spanY = halfH * lp;
                     ctx.strokeStyle = Theme.borderSubtle.toString();
-                    ctx.lineWidth = 1;
-                    var step = 120;
-                    for (var x = step; x < width; x += step) {
-                        ctx.beginPath();
-                        ctx.moveTo(x + 0.5, 0);
-                        ctx.lineTo(x + 0.5, height);
-                        ctx.stroke();
-                    }
-                    for (var y = step; y < height; y += step) {
-                        ctx.beginPath();
-                        ctx.moveTo(0, y + 0.5);
-                        ctx.lineTo(width, y + 0.5);
-                        ctx.stroke();
-                    }
+                    ctx.beginPath();
+                    ctx.moveTo(x + 0.5, cy - spanY);
+                    ctx.lineTo(x + 0.5, cy + spanY);
+                    ctx.stroke();
 
-                    ctx.strokeStyle = Theme.borderHairline.toString();
+                    // Luminous holographic leading tips while drawing/retracting
+                    if (lp > 0.05 && lp < 0.96) {
+                        var tipCol = Theme.gradientAt(x / width);
+                        ctx.strokeStyle = rgbaStr(tipCol, 0.55);
+                        ctx.beginPath();
+                        ctx.moveTo(x + 0.5, cy - spanY);
+                        ctx.lineTo(x + 0.5, cy - Math.max(0, spanY - 18));
+                        ctx.moveTo(x + 0.5, cy + spanY);
+                        ctx.lineTo(x + 0.5, cy + Math.max(0, spanY - 18));
+                        ctx.stroke();
+                    }
+                }
+
+                for (var y = step; y < height; y += step) {
+                    var normDy = Math.abs(y - cy) / Math.max(1, halfH);
+                    var lpy = Math.max(0, Math.min(1, (p - normDy * 0.28) / 0.72));
+                    if (lpy <= 0) continue;
+                    var spanX = halfW * lpy;
+                    ctx.strokeStyle = Theme.borderSubtle.toString();
+                    ctx.beginPath();
+                    ctx.moveTo(cx - spanX, y + 0.5);
+                    ctx.lineTo(cx + spanX, y + 0.5);
+                    ctx.stroke();
+
+                    if (lpy > 0.05 && lpy < 0.96) {
+                        var tipColY = Theme.gradientAt(y / height);
+                        ctx.strokeStyle = rgbaStr(tipColY, 0.55);
+                        ctx.beginPath();
+                        ctx.moveTo(cx - spanX, y + 0.5);
+                        ctx.lineTo(cx - Math.max(0, spanX - 24), y + 0.5);
+                        ctx.moveTo(cx + spanX, y + 0.5);
+                        ctx.lineTo(cx + Math.max(0, spanX - 24), y + 0.5);
+                        ctx.stroke();
+                    }
+                }
+
+                // 2. Primary center optical crosshair axes drawn in active Prism / accent gradient
+                var axisGradH = ctx.createLinearGradient(0, cy, width, cy);
+                axisGradH.addColorStop(0.0, rgbaStr(Theme.accent, 0.22));
+                axisGradH.addColorStop(0.5, rgbaStr(Theme.isGradient ? Theme.accentMid : Theme.textPrimary, 0.28));
+                axisGradH.addColorStop(1.0, rgbaStr(Theme.isGradient ? Theme.accentEnd : Theme.accent, 0.22));
+                ctx.strokeStyle = axisGradH;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cx - halfW * p, cy + 0.5);
+                ctx.lineTo(cx + halfW * p, cy + 0.5);
+                ctx.stroke();
+
+                var axisGradV = ctx.createLinearGradient(cx, 0, cx, height);
+                axisGradV.addColorStop(0.0, rgbaStr(Theme.accent, 0.18));
+                axisGradV.addColorStop(0.5, rgbaStr(Theme.isGradient ? Theme.accentMid : Theme.textPrimary, 0.24));
+                axisGradV.addColorStop(1.0, rgbaStr(Theme.isGradient ? Theme.accentEnd : Theme.accent, 0.18));
+                ctx.strokeStyle = axisGradV;
+                ctx.beginPath();
+                ctx.moveTo(cx + 0.5, cy - halfH * p);
+                ctx.lineTo(cx + 0.5, cy + halfH * p);
+                ctx.stroke();
+
+                // 3. Concentric JARVIS calibration reticle arcs tracing around center
+                var rInner = Math.min(width, height) * 0.21;
+                var rOuter = Math.min(width, height) * 0.34;
+                var arcSpan = Math.PI * 2 * p;
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = rgbaStr(Theme.accent, 0.16 * p);
+                ctx.beginPath();
+                ctx.arc(cx, cy, rInner, -Math.PI / 2, -Math.PI / 2 + arcSpan, false);
+                ctx.stroke();
+
+                ctx.strokeStyle = rgbaStr(Theme.isGradient ? Theme.accentEnd : Theme.accent, 0.12 * p);
+                ctx.beginPath();
+                ctx.arc(cx, cy, rOuter, Math.PI / 2, Math.PI / 2 - arcSpan, true);
+                ctx.stroke();
+
+                // 4. Subtle outer frame guide trace around the command frame bounding box
+                var fw = Math.min(width - 96, 1360) + 24;
+                var fh = Math.min(height - 96, 790) + 24;
+                var fx = cx - fw / 2;
+                var fy = cy - fh / 2;
+                var cornerTrace = Math.min(fw, fh) * 0.14 * p;
+                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = rgbaStr(Theme.accent, 0.38 * p);
+                ctx.beginPath();
+                // Top-left
+                ctx.moveTo(fx, fy + cornerTrace); ctx.lineTo(fx, fy); ctx.lineTo(fx + cornerTrace, fy);
+                // Bottom-left
+                ctx.moveTo(fx, fy + fh - cornerTrace); ctx.lineTo(fx, fy + fh); ctx.lineTo(fx + cornerTrace, fy + fh);
+                ctx.stroke();
+
+                ctx.strokeStyle = rgbaStr(Theme.isGradient ? Theme.accentEnd : Theme.accent, 0.38 * p);
+                ctx.beginPath();
+                // Top-right
+                ctx.moveTo(fx + fw - cornerTrace, fy); ctx.lineTo(fx + fw, fy); ctx.lineTo(fx + fw, fy + cornerTrace);
+                // Bottom-right
+                ctx.moveTo(fx + fw - cornerTrace, fy + fh); ctx.lineTo(fx + fw, fy + fh); ctx.lineTo(fx + fw, fy + fh - cornerTrace);
+                ctx.stroke();
+
+                // 5. Grid intersection crosshairs (+) blooming as lines arrive
+                if (p > 0.35) {
+                    var tickAlpha = Math.min(1.0, (p - 0.35) / 0.45);
+                    ctx.strokeStyle = rgbaStr(Theme.textPrimary, 0.18 * tickAlpha);
+                    ctx.lineWidth = 1;
                     for (var ix = step; ix < width; ix += step) {
                         for (var iy = step; iy < height; iy += step) {
                             ctx.beginPath();
@@ -520,39 +771,46 @@ PanelWindow {
                     }
                 }
             }
+        }
 
-            // Click outside content column closes Director
-            MouseArea {
+        // Click outside content column closes Director
+        MouseArea {
+            anchors.fill: parent
+            onClicked: SystemState.closeDirector()
+        }
+
+        // Main Centered Command Frame
+        Item {
+            id: frame
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 96, 1360)
+            height: Math.min(parent.height - 96, 790)
+
+            // Block click-through inside frame
+            MouseArea { anchors.fill: parent }
+
+            ColumnLayout {
                 anchors.fill: parent
-                onClicked: SystemState.closeDirector()
-            }
+                spacing: 16
 
-            // Main Centered Command Frame
-            Item {
-                id: frame
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 96, 1360)
-                height: Math.min(parent.height - 96, 790)
-                scale: SystemState.directorOpen ? 1.0 : 0.96
-                opacity: SystemState.directorOpen ? 1.0 : 0.0
-
-                Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
-                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-
-                // Block click-through inside frame
-                MouseArea { anchors.fill: parent }
-
-                ColumnLayout {
-                    anchors.fill: parent
+                // ==================== TOP HEADER BAR (Stage 1) ====================
+                RowLayout {
+                    id: headerBar
+                    Layout.fillWidth: true
+                    Layout.fillHeight: false
+                    Layout.preferredHeight: 36
+                    Layout.maximumHeight: 40
                     spacing: 16
-
-                    // ==================== TOP HEADER BAR ====================
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: false
-                        Layout.preferredHeight: 36
-                        Layout.maximumHeight: 40
-                        spacing: 16
+                    opacity: dirWin.stageHeader
+                    transform: [
+                        Translate { y: (1.0 - dirWin.stageHeader) * -14 },
+                        Scale {
+                            origin.x: headerBar.width / 2
+                            origin.y: headerBar.height / 2
+                            xScale: 0.96 + 0.04 * dirWin.stageHeader
+                            yScale: 0.90 + 0.10 * dirWin.stageHeader
+                        }
+                    ]
 
                         Column {
                             spacing: 2
@@ -729,13 +987,24 @@ PanelWindow {
                         }
                     }
 
-                    // ==================== COMMAND SEARCH INPUT ====================
+                    // ==================== COMMAND SEARCH INPUT (Stage 1b) ====================
                     Item {
+                        id: searchBarBox
                         Layout.fillWidth: true
                         Layout.fillHeight: false
                         Layout.preferredHeight: 50
                         Layout.minimumHeight: 50
                         Layout.maximumHeight: 50
+                        opacity: dirWin.stageSearch
+                        transform: [
+                            Translate { y: (1.0 - dirWin.stageSearch) * -6 },
+                            Scale {
+                                origin.x: searchBarBox.width / 2
+                                origin.y: searchBarBox.height / 2
+                                xScale: 0.82 + 0.18 * dirWin.stageSearch
+                                yScale: 0.92 + 0.08 * dirWin.stageSearch
+                            }
+                        ]
 
                         Rectangle {
                             anchors.fill: parent
@@ -875,22 +1144,33 @@ PanelWindow {
                         Layout.fillHeight: true
                         spacing: 16
 
-                        // ---------- LEFT WING: JARVIS TELEMETRY RINGS + MEDIA ----------
+                        // ---------- LEFT WING: JARVIS TELEMETRY RINGS + ACOUSTIC CORE (Stage 2) ----------
                         ColumnLayout {
+                            id: sec1Col
                             Layout.fillWidth: false
                             Layout.preferredWidth: 330
                             Layout.minimumWidth: 310
                             Layout.maximumWidth: 340
                             Layout.fillHeight: true
-                            spacing: 14
+                            spacing: 12
+                            opacity: dirWin.stageSec1
+                            transform: [
+                                Translate { x: (1.0 - dirWin.stageSec1) * -18 },
+                                Scale {
+                                    origin.x: sec1Col.width / 2
+                                    origin.y: sec1Col.height / 2
+                                    xScale: 0.96 + 0.04 * dirWin.stageSec1
+                                    yScale: 0.88 + 0.12 * dirWin.stageSec1
+                                }
+                            ]
 
                             // Telemetry Ring Panel
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: false
-                                Layout.preferredHeight: 320
-                                Layout.minimumHeight: 300
-                                Layout.maximumHeight: 340
+                                Layout.preferredHeight: 268
+                                Layout.minimumHeight: 256
+                                Layout.maximumHeight: 284
 
                                 ChamferPlate {
                                     anchors.fill: parent
@@ -1045,61 +1325,109 @@ PanelWindow {
                                 }
                             }
 
-                            // Media Deck (MPRIS)
+                            // JARVIS Acoustic Core (MPRIS + Live Cava Orbital & Speaking Soundwave)
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                Layout.minimumHeight: 150
+                                Layout.minimumHeight: 205
 
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: Theme.radiusMd
                                     color: Theme.bgCard
                                     border.width: 1
-                                    border.color: Theme.borderHairline
+                                    border.color: SystemState.mediaPlaying ? Theme.accentBorder : Theme.borderHairline
+                                    clip: true
+
+                                    // Holographic projection scan beam during SEC-01 enter/exit
+                                    Rectangle {
+                                        visible: dirWin.stageSec1 > 0.03 && dirWin.stageSec1 < 0.97
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        y: parent.height * dirWin.stageSec1 - 10
+                                        height: 20
+                                        opacity: 0.45 * Math.sin(Math.PI * dirWin.stageSec1)
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: "transparent" }
+                                            GradientStop { position: 0.5; color: Theme.accent }
+                                            GradientStop { position: 1.0; color: "transparent" }
+                                        }
+                                    }
                                 }
 
                                 ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 14
-                                    spacing: 10
-
-                                    Text {
-                                        text: "AUDIO // SIGNAL DECK"
-                                        color: Theme.textSecondary
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 9
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: 2.0
-                                    }
+                                    anchors.margins: 13
+                                    spacing: 8
 
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: false
-                                        spacing: 12
 
-                                        Rectangle {
-                                            Layout.preferredWidth: 56
-                                            Layout.preferredHeight: 56
-                                            radius: Theme.radiusSm
-                                            color: Theme.bgVoid
-                                            border.width: 1
-                                            border.color: Theme.borderHairline
-                                            clip: true
+                                        Text {
+                                            text: "AUDIO // ACOUSTIC CORE"
+                                            color: Theme.textSecondary
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 9
+                                            font.weight: Font.Bold
+                                            font.letterSpacing: 2.0
+                                            Layout.fillWidth: true
+                                        }
 
-                                            Image {
+                                        Text {
+                                            text: SystemState.mediaPlaying ? "● LIVE" : "○ STANDBY"
+                                            color: SystemState.mediaPlaying ? Theme.accent : Theme.textMuted
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 8
+                                            font.weight: Font.Bold
+                                            font.letterSpacing: 1.2
+                                        }
+                                    }
+
+                                    // Orbital JARVIS Soundwave Halo wrapping circular cover art + Track info
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: false
+                                        spacing: 10
+
+                                        Item {
+                                            Layout.preferredWidth: 82
+                                            Layout.preferredHeight: 82
+
+                                            // Radial JARVIS acoustic voice-core halo around the art
+                                            JarvisWave {
                                                 anchors.fill: parent
-                                                source: SystemState.mediaArt
-                                                fillMode: Image.PreserveAspectCrop
-                                                visible: status === Image.Ready
+                                                mode: "halo"
+                                                innerRadius: 24
+                                                active: dirWin._mounted && SystemState.directorOpen
+                                                playing: SystemState.mediaPlaying
+                                                bars: dirWin.audioBars
                                             }
 
-                                            Text {
+                                            // Circular album art / Prism core reticle
+                                            ClippingRectangle {
                                                 anchors.centerIn: parent
-                                                visible: SystemState.mediaArt.length === 0
-                                                text: "◈"
-                                                color: Theme.textMuted
-                                                font.pixelSize: 20
+                                                width: 46
+                                                height: 46
+                                                radius: 23
+                                                color: Theme.bgVoid
+                                                border.width: 1
+                                                border.color: SystemState.mediaPlaying ? Theme.accentBorder : Theme.borderHairline
+
+                                                Image {
+                                                    anchors.fill: parent
+                                                    source: SystemState.mediaArt
+                                                    fillMode: Image.PreserveAspectCrop
+                                                    visible: status === Image.Ready
+                                                }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    visible: SystemState.mediaArt.length === 0
+                                                    text: "◈"
+                                                    color: SystemState.mediaPlaying ? Theme.accent : Theme.textMuted
+                                                    font.pixelSize: 18
+                                                }
                                             }
                                         }
 
@@ -1112,8 +1440,10 @@ PanelWindow {
                                                 text: SystemState.mediaTitle
                                                 color: Theme.textPrimary
                                                 font.family: Theme.fontDisplay
-                                                font.pixelSize: 13
+                                                font.pixelSize: 12
                                                 font.weight: Font.DemiBold
+                                                maximumLineCount: 2
+                                                wrapMode: Text.Wrap
                                                 elide: Text.ElideRight
                                             }
 
@@ -1122,19 +1452,29 @@ PanelWindow {
                                                 text: SystemState.mediaArtist.length > 0 ? SystemState.mediaArtist : "NO ACTIVE STREAM"
                                                 color: Theme.textSecondary
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: 10
+                                                font.pixelSize: 9
                                                 elide: Text.ElideRight
                                             }
                                         }
                                     }
 
-                                    Item { Layout.fillHeight: true }
+                                    // Horizontal Multi-Harmonic JARVIS Speaking Oscilloscope Ribbon
+                                    JarvisWave {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        Layout.minimumHeight: 34
+                                        Layout.preferredHeight: 40
+                                        mode: "ribbon"
+                                        active: dirWin._mounted && SystemState.directorOpen
+                                        playing: SystemState.mediaPlaying
+                                        bars: dirWin.audioBars
+                                    }
 
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: false
-                                        Layout.preferredHeight: 28
-                                        Layout.maximumHeight: 28
+                                        Layout.preferredHeight: 26
+                                        Layout.maximumHeight: 26
                                         spacing: 8
 
                                         Repeater {
@@ -1147,7 +1487,7 @@ PanelWindow {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 Layout.fillWidth: true
-                                                Layout.preferredHeight: 28
+                                                Layout.preferredHeight: 26
                                                 radius: Theme.radiusSm
                                                 color: mMa.containsMouse ? Theme.accentSoft : "transparent"
                                                 border.width: 1
@@ -1183,11 +1523,22 @@ PanelWindow {
                             }
                         }
 
-                        // ---------- CENTER STAGE: UNIFIED COMMAND MATRIX (APPS + FILES + CMD) ----------
+                        // ---------- CENTER STAGE: UNIFIED COMMAND MATRIX (Stage 3) ----------
                         Item {
+                            id: sec2Panel
                             Layout.fillWidth: true
                             Layout.minimumWidth: 380
                             Layout.fillHeight: true
+                            opacity: dirWin.stageSec2
+                            transform: [
+                                Translate { y: (1.0 - dirWin.stageSec2) * 16 },
+                                Scale {
+                                    origin.x: sec2Panel.width / 2
+                                    origin.y: sec2Panel.height / 2
+                                    xScale: 0.95 + 0.05 * dirWin.stageSec2
+                                    yScale: 0.90 + 0.10 * dirWin.stageSec2
+                                }
+                            ]
 
                             Rectangle {
                                 anchors.fill: parent
@@ -1195,6 +1546,22 @@ PanelWindow {
                                 color: Theme.bgCard
                                 border.width: 1
                                 border.color: Theme.borderHairline
+                                clip: true
+
+                                // Holographic projection scan beam during SEC-02 enter/exit
+                                Rectangle {
+                                    visible: dirWin.stageSec2 > 0.03 && dirWin.stageSec2 < 0.97
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    y: parent.height * dirWin.stageSec2 - 14
+                                    height: 28
+                                    opacity: 0.42 * Math.sin(Math.PI * dirWin.stageSec2)
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "transparent" }
+                                        GradientStop { position: 0.5; color: Theme.isGradient ? Theme.accentMid : Theme.accent }
+                                        GradientStop { position: 1.0; color: "transparent" }
+                                    }
+                                }
                             }
 
                             ColumnLayout {
@@ -1400,14 +1767,25 @@ PanelWindow {
                             }
                         }
 
-                        // ---------- RIGHT WING: WORKSPACE MAP + NOTIF LOG + POWER ----------
+                        // ---------- RIGHT WING: WORKSPACE MAP + NOTIF LOG + POWER (Stage 4) ----------
                         ColumnLayout {
+                            id: sec3Col
                             Layout.fillWidth: false
                             Layout.preferredWidth: 330
                             Layout.minimumWidth: 310
                             Layout.maximumWidth: 340
                             Layout.fillHeight: true
                             spacing: 14
+                            opacity: dirWin.stageSec3
+                            transform: [
+                                Translate { x: (1.0 - dirWin.stageSec3) * 18 },
+                                Scale {
+                                    origin.x: sec3Col.width / 2
+                                    origin.y: sec3Col.height / 2
+                                    xScale: 0.96 + 0.04 * dirWin.stageSec3
+                                    yScale: 0.88 + 0.12 * dirWin.stageSec3
+                                }
+                            ]
 
                             // Workspace Sector Map
                             Item {
@@ -1423,6 +1801,22 @@ PanelWindow {
                                     color: Theme.bgCard
                                     border.width: 1
                                     border.color: Theme.borderHairline
+                                    clip: true
+
+                                    // Holographic projection scan beam during SEC-03 enter/exit
+                                    Rectangle {
+                                        visible: dirWin.stageSec3 > 0.03 && dirWin.stageSec3 < 0.97
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        y: parent.height * dirWin.stageSec3 - 10
+                                        height: 20
+                                        opacity: 0.45 * Math.sin(Math.PI * dirWin.stageSec3)
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: "transparent" }
+                                            GradientStop { position: 0.5; color: Theme.isGradient ? Theme.accentEnd : Theme.accent }
+                                            GradientStop { position: 1.0; color: "transparent" }
+                                        }
+                                    }
                                 }
 
                                 ColumnLayout {
@@ -1688,7 +2082,6 @@ PanelWindow {
                                 }
                             }
                         }
-                    }
                 }
             }
         }

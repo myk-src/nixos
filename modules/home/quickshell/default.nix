@@ -105,6 +105,31 @@ let
     # never routes killactive to a layer-shell surface.
     exec hyprctl dispatch closewindow "address:$addr"
   '';
+
+  opticCavaStream = pkgs.writeShellScriptBin "optic-cava-stream" ''
+    cfg="''${XDG_RUNTIME_DIR:-/tmp}/optic-cava-raw.conf"
+    cat > "$cfg" <<'EOF'
+[general]
+framerate = 30
+bars = 24
+autosens = 1
+sleep_timer = 0
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 100
+bar_delimiter = 59
+frame_delimiter = 10
+
+[smoothing]
+monstercat = 1
+waves = 0
+noise_reduction = 55
+EOF
+    exec ${pkgs.cava}/bin/cava -p "$cfg" 2>/dev/null
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -113,6 +138,7 @@ in
     qt6.qtsvg
     opticScanApps
     opticKillActive
+    opticCavaStream
   ];
 
   # Deploy the OPTIC Hybrid FUI Quickshell configuration to ~/.config/quickshell

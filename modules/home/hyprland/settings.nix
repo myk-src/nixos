@@ -27,8 +27,8 @@
       gaps_out = 12;
       border_size = 1;
 
-      # Monochrome Optical hairline framing
-      "col.active_border" = "rgba(7dd3fccc) rgba(edf2f744) 45deg";
+      # OPTIC Prism hairline framing (synced live with Quickshell palette)
+      "col.active_border" = "rgba(72c8f8dd) rgba(edf2f7cc) rgba(f29cc0dd) 45deg";
       "col.inactive_border" = "rgba(edf2f71a)";
     };
 

@@ -6,7 +6,7 @@ QtObject {
 
     // Curated Monochrome Optical palettes — toggleable live in Director or `qs ipc call optic toggleAccent`
     // Modes: "cyan" | "amber" | "bi" | "trans" | "emerald" | "crimson"
-    property string accentMode: "cyan"
+    property string accentMode: "trans"
 
     readonly property var palettes: ({
         "cyan": {

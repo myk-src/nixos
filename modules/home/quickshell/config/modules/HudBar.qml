@@ -314,41 +314,157 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
 
-            // Compact Media Pill (visible when media is active)
+            // Now Playing Media Capsule (Music & Videos via MPRIS)
             Item {
+                id: mediaPill
                 visible: SystemState.hasMedia
-                Layout.preferredWidth: visible ? Math.min(180, mediaRow.implicitWidth + 14) : 0
+                Layout.preferredWidth: visible ? Math.min(265, mediaRow.implicitWidth + 18) : 0
                 Layout.preferredHeight: 24
+                property bool hovered: mediaPillMa.containsMouse || prevBarMa.containsMouse || nextBarMa.containsMouse
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radiusSm
+                    color: mediaPill.hovered ? Theme.accentSoft : "#66080A0D"
+                    border.width: 1
+                    border.color: mediaPill.hovered ? Theme.accentBorder : (SystemState.mediaPlaying ? Theme.borderHairline : Theme.borderSubtle)
+                    clip: true
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                    // Subtle Prism / accent bottom signal line while playing
+                    Rectangle {
+                        visible: SystemState.mediaPlaying
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 1.5
+                        opacity: mediaPill.hovered ? 0.95 : 0.65
+                        color: Theme.accent
+                        Rectangle {
+                            visible: Theme.isGradient
+                            anchors.fill: parent
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Theme.accent }
+                                GradientStop { position: 0.5; color: Theme.accentMid }
+                                GradientStop { position: 1.0; color: Theme.accentEnd }
+                            }
+                        }
+                    }
+                }
+
+                CornerBrackets {
+                    anchors.fill: parent
+                    bracketSize: 4
+                    restInset: 2
+                    restOpacity: 0.0
+                    active: mediaPill.hovered
+                }
+
+                // Base click/wheel interaction (play/pause, scroll next/prev, right-click Director)
+                MouseArea {
+                    id: mediaPillMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onClicked: function(mouse) {
+                        var p = SystemState.activePlayer;
+                        if (mouse.button === Qt.RightButton) {
+                            SystemState.toggleDirector(false);
+                        } else if (mouse.button === Qt.MiddleButton) {
+                            if (p && p.canGoNext) p.next();
+                        } else {
+                            if (p && p.canTogglePlaying) p.togglePlaying();
+                        }
+                    }
+                    onWheel: function(wheel) {
+                        var p = SystemState.activePlayer;
+                        if (!p) return;
+                        if (wheel.angleDelta.y > 0 && p.canGoPrevious) p.previous();
+                        else if (wheel.angleDelta.y < 0 && p.canGoNext) p.next();
+                    }
+                }
 
                 Row {
                     id: mediaRow
                     anchors.centerIn: parent
                     spacing: 6
 
-                    Rectangle {
-                        width: 5
-                        height: 5
+                    // Live JARVIS 5-bar micro-equalizer
+                    JarvisWave {
+                        width: 16
+                        height: 12
+                        mode: "mini"
+                        active: bar.visible && SystemState.hasMedia
+                        playing: SystemState.mediaPlaying
                         anchors.verticalCenter: parent.verticalCenter
-                        color: SystemState.mediaPlaying ? Theme.accent : Theme.textMuted
                     }
 
+                    // Track / Video title (+ artist/channel if distinct)
                     Text {
-                        width: Math.min(150, implicitWidth)
+                        readonly property string fullLabel: {
+                            var t = SystemState.mediaTitle || "";
+                            var a = SystemState.mediaArtist || "";
+                            if (a.length > 0 && t.toLowerCase().indexOf(a.toLowerCase()) === -1) {
+                                return t + "  ·  " + a;
+                            }
+                            return t;
+                        }
+                        width: Math.min(mediaPill.hovered ? 178 : 210, implicitWidth)
                         elide: Text.ElideRight
-                        text: SystemState.mediaTitle
-                        color: Theme.textSecondary
-                        font.family: Theme.fontMono
+                        text: fullLabel
+                        color: SystemState.mediaPlaying ? Theme.textPrimary : Theme.textSecondary
+                        font.family: Theme.fontDisplay
                         font.pixelSize: 10
+                        font.weight: SystemState.mediaPlaying ? Font.Medium : Font.Normal
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                }
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (SystemState.activePlayer && SystemState.activePlayer.canTogglePlaying) {
-                            SystemState.activePlayer.togglePlaying();
+                    // Inline hover micro-controls (Prev / Next)
+                    Row {
+                        visible: mediaPill.hovered
+                        spacing: 2
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            text: "‹"
+                            color: prevBarMa.containsMouse ? Theme.accent : Theme.textSecondary
+                            font.family: Theme.fontMono
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                            leftPadding: 2
+                            rightPadding: 2
+                            MouseArea {
+                                id: prevBarMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var p = SystemState.activePlayer;
+                                    if (p && p.canGoPrevious) p.previous();
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: "›"
+                            color: nextBarMa.containsMouse ? Theme.accent : Theme.textSecondary
+                            font.family: Theme.fontMono
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                            leftPadding: 2
+                            rightPadding: 2
+                            MouseArea {
+                                id: nextBarMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var p = SystemState.activePlayer;
+                                    if (p && p.canGoNext) p.next();
+                                }
+                            }
                         }
                     }
                 }

@@ -46,7 +46,11 @@ Scope {
     property real brightness: 1.0
     property bool hasBrightness: false
 
-    // Sync Hyprland active window border gradient whenever OPTIC palette changes
+    // Sync Hyprland active window border gradient on startup and whenever OPTIC palette changes
+    Component.onCompleted: {
+        Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", Theme.hyprBorderSpec]);
+    }
+
     Connections {
         target: Theme
         function onAccentModeChanged() {
