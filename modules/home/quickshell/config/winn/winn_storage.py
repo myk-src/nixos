@@ -25,15 +25,27 @@ DEFAULT_PERSONA = (
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "provider": "gemini",           # "gemini" | "ollama" | "openai" | "offline"
-    "gemini_model": "gemini-2.5-flash-lite",
+    "gemini_model": "gemini-flash-lite-latest",
     "ollama_url": "http://localhost:11434",
     "ollama_model": "llama3.2",
     "openai_url": "http://localhost:1234/v1",
     "openai_model": "",
     "stt_url": "",                  # optional OpenAI-compatible /v1/audio/transcriptions URL
     "speak": False,
-    "voice": "en-GB-RyanNeural",
+    "voice": "Charon",
     "persona": DEFAULT_PERSONA,
+}
+
+LEGACY_VOICE_MAP = {
+    "en-GB-RyanNeural": "Charon",
+    "en-GB-SoniaNeural": "Kore",
+    "en-US-AndrewNeural": "Orus",
+    "en-US-AvaNeural": "Aoede",
+}
+
+DEPRECATED_GEMINI_MODELS = {
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
 }
 
 
@@ -67,6 +79,17 @@ def load_config() -> dict[str, Any]:
     saved = _read_json(CONFIG_PATH, {})
     if isinstance(saved, dict):
         cfg.update(saved)
+    changed = False
+    v = cfg.get("voice")
+    if v in LEGACY_VOICE_MAP:
+        cfg["voice"] = LEGACY_VOICE_MAP[v]
+        changed = True
+    gm = cfg.get("gemini_model")
+    if gm in DEPRECATED_GEMINI_MODELS:
+        cfg["gemini_model"] = "gemini-flash-lite-latest"
+        changed = True
+    if changed:
+        _write_json(CONFIG_PATH, cfg)
     return cfg
 
 

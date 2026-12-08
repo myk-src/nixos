@@ -1,21 +1,25 @@
-"""Voice input (Push-to-Talk STT) and neural speech output (TTS) for W.I.N.N."""
+"""Voice input (Push-to-Talk STT) and Gemini Native Neural TTS for W.I.N.N."""
 
 from __future__ import annotations
 
+import io
+import json
 import math
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import tempfile
 import threading
 import time
 import urllib.request
+import wave
 from pathlib import Path
 from typing import Any, Callable
 
-from winn_providers import transcribe_audio_gemini
+from winn_providers import synthesize_speech_gemini, transcribe_audio_gemini
 from winn_storage import get_api_key
 
 
@@ -28,8 +32,36 @@ def _clean_for_speech(text: str) -> str:
     return s[:650]
 
 
+def _pcm_to_wav_bytes(pcm: bytes, sample_rate: int = 16000, channels: int = 1, sampwidth: int = 2) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(sampwidth)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm)
+    return buf.getvalue()
+
+
+def _normalize_recorded_wav(raw: bytes) -> bytes:
+    """Guarantee a valid 16kHz 16-bit mono WAV header even if pw-record exited mid-stream."""
+    if len(raw) <= 44:
+        return b""
+    # Find the RIFF 'data' chunk payload so streaming 0xFFFFFFFF/0 header lengths never break Gemini
+    if raw[:4] == b"RIFF":
+        idx = raw.find(b"data", 12, min(len(raw), 512))
+        pcm = raw[idx + 8:] if idx != -1 else raw[44:]
+    else:
+        pcm = raw
+    # Align to 16-bit sample boundary
+    if len(pcm) % 2 == 1:
+        pcm = pcm[:-1]
+    if len(pcm) < 1600:
+        return b""
+    return _pcm_to_wav_bytes(pcm, sample_rate=16000, channels=1, sampwidth=2)
+
+
 class VoiceEngine:
-    """Manages Push-to-Talk microphone capture and TTS playback with orb telemetry."""
+    """Manages Push-to-Talk microphone capture and natural neural TTS playback."""
 
     def __init__(self, emit: Callable[[dict[str, Any]], None]) -> None:
         self._emit = emit
@@ -57,6 +89,22 @@ class VoiceEngine:
                 pass
         self._emit({"type": "audio_level", "level": 0.0})
 
+    def _play_wav_file(self, wav_path: Path) -> bool:
+        if shutil.which("pw-play"):
+            cmd = ["pw-play", str(wav_path)]
+        elif shutil.which("mpv"):
+            cmd = ["mpv", "--no-video", "--really-quiet", "--no-terminal", str(wav_path)]
+        elif shutil.which("ffplay"):
+            cmd = ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(wav_path)]
+        else:
+            self._emit({"type": "error", "message": "TTS audio generated, but no player (pw-play/mpv/ffplay) was found."})
+            return False
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with self._lock:
+            self._tts_proc = proc
+        self._drive_speech_envelope(proc)
+        return True
+
     def speak(self, text: str, cfg: dict[str, Any]) -> None:
         cleaned = _clean_for_speech(text)
         if not cleaned:
@@ -64,106 +112,59 @@ class VoiceEngine:
         self.stop_tts()
         self._tts_stop.clear()
 
-        def _synth_edge_tts(voice_name: str, out_path: Path) -> tuple[bool, str]:
-            # Prefer in-process Python edge_tts (baked into winn-brain's Nix Python env)
-            try:
-                import asyncio
-                import edge_tts  # type: ignore
-
-                last_err = ""
-                for attempt in range(2):
-                    if self._tts_stop.is_set():
-                        return False, "stopped"
-                    try:
-                        async def _run() -> None:
-                            comm = edge_tts.Communicate(cleaned, voice_name)
-                            await comm.save(str(out_path))
-
-                        asyncio.run(_run())
-                        if out_path.exists() and out_path.stat().st_size > 200:
-                            return True, ""
-                        last_err = "empty audio returned"
-                    except Exception as exc:
-                        last_err = f"{type(exc).__name__}: {exc}"
-                        if attempt == 0:
-                            time.sleep(0.5)
-                return False, last_err or "edge_tts failed"
-            except ImportError:
-                pass
-
-            # Fallback to CLI edge-tts if running outside the Nix python env
-            if shutil.which("edge-tts"):
-                try:
-                    gen = subprocess.run(
-                        ["edge-tts", "--voice", voice_name, "--text", cleaned, "--write-media", str(out_path)],
-                        capture_output=True,
-                        text=True,
-                        timeout=20,
-                    )
-                    if gen.returncode == 0 and out_path.exists() and out_path.stat().st_size > 200:
-                        return True, ""
-                    return False, (gen.stderr or gen.stdout or f"exit {gen.returncode}").strip()[:220]
-                except Exception as exc:
-                    return False, str(exc)
-            return False, "edge-tts package not found"
-
-        def _play_audio(audio_path: Path) -> bool:
-            if shutil.which("mpv"):
-                cmd = ["mpv", "--no-video", "--really-quiet", "--no-terminal", str(audio_path)]
-            elif shutil.which("ffplay"):
-                cmd = ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(audio_path)]
-            else:
-                self._emit({"type": "error", "message": "TTS audio generated, but neither mpv nor ffplay was found."})
-                return False
-            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            with self._lock:
-                self._tts_proc = proc
-            self._drive_speech_envelope(proc)
-            return True
-
         def worker() -> None:
-            tmp_mp3: Path | None = None
+            tmp_wav: Path | None = None
             try:
-                self._emit({"type": "state", "state": "speaking", "detail": "VOCALIZING"})
-                voice = str(cfg.get("voice") or "en-GB-RyanNeural")
+                voice = str(cfg.get("voice") or "Charon")
 
-                if voice != "espeak-ng":
-                    fd, raw_path = tempfile.mkstemp(prefix="winn-tts-", suffix=".mp3")
-                    os.close(fd)
-                    tmp_mp3 = Path(raw_path)
-                    ok, err_msg = _synth_edge_tts(voice, tmp_mp3)
-                    if ok and not self._tts_stop.is_set():
-                        if _play_audio(tmp_mp3):
-                            return
-                    elif not self._tts_stop.is_set() and err_msg:
-                        self._emit({"type": "error", "message": f"Neural voice ({voice}) failed: {err_msg} — using offline espeak-ng"})
+                # Explicit offline espeak-ng mode
+                if voice == "espeak-ng":
+                    if shutil.which("espeak-ng") and not self._tts_stop.is_set():
+                        self._emit({"type": "state", "state": "speaking", "detail": "VOCALIZING // OFFLINE"})
+                        proc = subprocess.Popen(
+                            ["espeak-ng", "-v", "en-gb", "-s", "162", "-p", "40", cleaned],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                        )
+                        with self._lock:
+                            self._tts_proc = proc
+                        self._drive_speech_envelope(proc)
+                    return
 
-                # Offline fallback via espeak-ng (distinct voice profiles per selection)
-                espeak_profiles = {
-                    "en-GB-RyanNeural":   ["-v", "en-gb",    "-s", "162", "-p", "38"],
-                    "en-GB-SoniaNeural":  ["-v", "en-gb+f3", "-s", "166", "-p", "58"],
-                    "en-US-AndrewNeural": ["-v", "en-us+m3", "-s", "168", "-p", "42"],
-                    "en-US-AvaNeural":    ["-v", "en-us+f4", "-s", "166", "-p", "60"],
-                    "espeak-ng":          ["-v", "en-gb",    "-s", "165", "-p", "44"],
-                }
-                if shutil.which("espeak-ng") and not self._tts_stop.is_set():
-                    vflags = espeak_profiles.get(voice, ["-v", "en-gb", "-s", "165", "-p", "44"])
-                    proc = subprocess.Popen(
-                        ["espeak-ng", *vflags, cleaned],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                    )
-                    with self._lock:
-                        self._tts_proc = proc
-                    self._drive_speech_envelope(proc)
+                # Primary: Gemini Native Neural TTS (natural human voices, zero robotic tone)
+                self._emit({"type": "state", "state": "thinking", "detail": f"SYNTHESIZING // {voice.upper()}"})
+                audio_bytes, mime, err_msg = synthesize_speech_gemini(cleaned, voice)
+                if self._tts_stop.is_set():
+                    return
+
+                if not audio_bytes:
+                    self._emit({"type": "error", "message": err_msg or f"Neural voice ({voice}) failed."})
+                    return
+
+                # Convert raw PCM (audio/L16;codec=pcm;rate=24000) to standard WAV if needed
+                if "wav" in mime.lower() and audio_bytes[:4] == b"RIFF":
+                    wav_bytes = audio_bytes
+                else:
+                    m = re.search(r"rate=(\d+)", mime)
+                    rate = int(m.group(1)) if m else 24000
+                    wav_bytes = _pcm_to_wav_bytes(audio_bytes, sample_rate=rate, channels=1, sampwidth=2)
+
+                fd, raw_path = tempfile.mkstemp(prefix="winn-tts-", suffix=".wav")
+                os.close(fd)
+                tmp_wav = Path(raw_path)
+                tmp_wav.write_bytes(wav_bytes)
+
+                if not self._tts_stop.is_set():
+                    self._emit({"type": "state", "state": "speaking", "detail": f"VOCALIZING // {voice.upper()}"})
+                    self._play_wav_file(tmp_wav)
             except Exception as exc:
                 self._emit({"type": "error", "message": f"Voice playback error: {exc}"})
             finally:
                 with self._lock:
                     self._tts_proc = None
-                if tmp_mp3 and tmp_mp3.exists():
+                if tmp_wav and tmp_wav.exists():
                     try:
-                        tmp_mp3.unlink()
+                        tmp_wav.unlink()
                     except Exception:
                         pass
                 self._emit({"type": "audio_level", "level": 0.0})
@@ -175,7 +176,6 @@ class VoiceEngine:
         t0 = time.monotonic()
         while proc.poll() is None and not self._tts_stop.is_set():
             dt = time.monotonic() - t0
-            # Natural cadence envelope while speech plays
             lvl = 0.35 + 0.30 * abs(math.sin(dt * 8.5)) + 0.22 * abs(math.sin(dt * 14.3 + 0.7))
             self._emit({"type": "audio_level", "level": min(1.0, round(lvl, 3))})
             time.sleep(0.05)
@@ -234,7 +234,7 @@ class VoiceEngine:
                 pass
             time.sleep(0.05)
 
-    def stop_recording_and_transcribe(self, cfg: dict[str, Any]) -> str | None:
+    def stop_recording_and_transcribe(self, cfg: dict[str, Any]) -> tuple[str | None, str]:
         self._rec_stop.set()
         with self._lock:
             proc = self._rec_proc
@@ -245,46 +245,50 @@ class VoiceEngine:
         self._emit({"type": "audio_level", "level": 0.0})
         if proc and proc.poll() is None:
             try:
-                proc.terminate()
+                # SIGINT lets pw-record / ffmpeg flush buffered audio cleanly
+                proc.send_signal(signal.SIGINT)
                 proc.wait(timeout=2.0)
             except Exception:
                 try:
-                    proc.kill()
+                    proc.terminate()
+                    proc.wait(timeout=1.0)
                 except Exception:
-                    pass
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
 
         if not wav_path or not wav_path.exists():
-            return None
+            return None, "No audio file captured."
 
         try:
-            wav_bytes = wav_path.read_bytes()
+            raw_bytes = wav_path.read_bytes()
         finally:
             try:
                 wav_path.unlink()
             except Exception:
                 pass
 
-        if len(wav_bytes) < 2000:
-            return None
+        wav_bytes = _normalize_recorded_wav(raw_bytes)
+        if not wav_bytes:
+            return None, "Recording was too short or empty — hold/speak for at least half a second."
 
         self._emit({"type": "state", "state": "thinking", "detail": "TRANSCRIBING VOICE"})
 
         # 1. Optional custom OpenAI-compatible Whisper endpoint (e.g. Mac Mini homelab)
         stt_url = (cfg.get("stt_url") or "").strip()
         if stt_url:
-            text = _transcribe_whisper_http(stt_url, wav_bytes, get_api_key("openai"))
+            text, err = _transcribe_whisper_http(stt_url, wav_bytes, get_api_key("openai"))
             if text:
-                return text
+                return text, ""
+            if err:
+                return None, f"Homelab STT error: {err}"
 
-        # 2. Gemini native multimodal audio transcription (zero local model needed!)
-        text = transcribe_audio_gemini(cfg, wav_bytes)
-        if text:
-            return text
-
-        return None
+        # 2. Gemini native multimodal audio transcription
+        return transcribe_audio_gemini(cfg, wav_bytes)
 
 
-def _transcribe_whisper_http(url: str, wav_bytes: bytes, api_key: str) -> str | None:
+def _transcribe_whisper_http(url: str, wav_bytes: bytes, api_key: str) -> tuple[str | None, str]:
     """Multipart upload to an OpenAI-compatible /v1/audio/transcriptions server."""
     boundary = "----WINNAudioBoundary7e9a"
     body = (
@@ -302,9 +306,9 @@ def _transcribe_whisper_http(url: str, wav_bytes: bytes, api_key: str) -> str | 
 
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        import json
         with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
-        return str(data.get("text", "")).strip() or None
-    except Exception:
-        return None
+        txt = str(data.get("text", "")).strip()
+        return (txt or None), ("" if txt else "Empty transcript")
+    except Exception as exc:
+        return None, str(exc)

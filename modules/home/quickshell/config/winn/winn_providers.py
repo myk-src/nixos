@@ -74,6 +74,23 @@ def _gemini_tools() -> list[dict[str, Any]]:
     return [{"functionDeclarations": TOOL_SPECS}]
 
 
+_CACHED_TTS_MODEL: str | None = None
+
+
+def _discover_gemini_models(api_key: str) -> list[str]:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
+    status, data, _ = _http_json(url, timeout=10.0)
+    if status != 200 or not data:
+        return []
+    out = []
+    for m in data.get("models") or []:
+        methods = m.get("supportedGenerationMethods") or []
+        name = str(m.get("name", "")).removeprefix("models/")
+        if "generateContent" in methods and "gemini" in name.lower():
+            out.append(name)
+    return out
+
+
 def _chat_gemini(
     cfg: dict[str, Any],
     history: list[dict[str, Any]],
@@ -91,7 +108,7 @@ def _chat_gemini(
             "",
         )
 
-    model = (cfg.get("gemini_model") or "gemini-2.5-flash-lite").strip()
+    model = (cfg.get("gemini_model") or "gemini-flash-lite-latest").strip()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
 
     contents: list[dict[str, Any]] = []
@@ -113,6 +130,7 @@ def _chat_gemini(
 
     sys_prompt = build_system_prompt(cfg)
     tool_log: list[dict[str, Any]] = []
+    retried_404 = False
 
     for _round in range(5):
         if cancel_check():
@@ -126,9 +144,21 @@ def _chat_gemini(
             "generationConfig": {"temperature": 0.6, "maxOutputTokens": 1024},
         }
         status, data, err = _http_json(url, payload, timeout=45.0)
+        if status == 404 and not retried_404:
+            retried_404 = True
+            fallbacks = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-flash-latest"]
+            live = _discover_gemini_models(api_key)
+            for m in live:
+                if "flash" in m and "tts" not in m and "image" not in m and m not in fallbacks:
+                    fallbacks.append(m)
+            next_model = next((m for m in fallbacks if m != model and (not live or m in live)), "gemini-flash-lite-latest")
+            model = next_model
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            continue
+
         if status != 200 or not data:
             if status == 429:
-                return f"Gemini rate limit hit ({model}). Try `gemini-2.5-flash-lite` or wait a few seconds.", tool_log, ""
+                return f"Gemini rate limit hit ({model}). Try `gemini-flash-lite-latest` or wait a few seconds.", tool_log, ""
             return f"Gemini error ({status}): {err}", tool_log, ""
 
         candidates = data.get("candidates") or []
@@ -168,33 +198,129 @@ def _chat_gemini(
     return "Reached maximum tool steps.", tool_log, ""
 
 
-def transcribe_audio_gemini(cfg: dict[str, Any], wav_bytes: bytes) -> str | None:
-    """Fast speech-to-text using Gemini when an API key is configured."""
+def transcribe_audio_gemini(cfg: dict[str, Any], wav_bytes: bytes) -> tuple[str | None, str]:
+    """Fast speech-to-text using Gemini multimodal audio. Returns (transcript, error)."""
     api_key = get_api_key("gemini")
     if not api_key:
-        return None
-    model = (cfg.get("gemini_model") or "gemini-2.5-flash-lite").strip()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        return None, "No Gemini API key saved (paste a free key in Neural Link or set a Whisper STT URL)."
+
+    primary = (cfg.get("gemini_model") or "gemini-flash-lite-latest").strip()
+    candidates_models: list[str] = []
+    for m in (primary, "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-flash-latest"):
+        if m and m not in candidates_models and "tts" not in m.lower() and "image" not in m.lower():
+            candidates_models.append(m)
+
     b64 = base64.b64encode(wav_bytes).decode("ascii")
     payload = {
         "contents": [{
             "role": "user",
             "parts": [
-                {"text": "Transcribe the spoken audio verbatim. Return ONLY the plain transcript text with no quotes, labels, or commentary. If silent or unintelligible, return empty."},
+                {
+                    "text": (
+                        "Listen to this audio clip and transcribe the exact spoken words. "
+                        "Return ONLY the transcript text with no quotes or labels. "
+                        "If there is only silence or background noise, return SILENCE."
+                    )
+                },
                 {"inlineData": {"mimeType": "audio/wav", "data": b64}},
             ],
         }],
         "generationConfig": {"temperature": 0.0, "maxOutputTokens": 256},
     }
-    status, data, _ = _http_json(url, payload, timeout=25.0)
-    if status != 200 or not data:
-        return None
-    try:
-        parts = data["candidates"][0]["content"]["parts"]
-        text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-        return text if text else None
-    except Exception:
-        return None
+
+    last_err = ""
+    for model in candidates_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        status, data, err = _http_json(url, payload, timeout=25.0)
+        if status != 200 or not data:
+            last_err = f"Gemini STT ({model}) HTTP {status}: {err}"
+            if status in (400, 404, 429):
+                continue
+            return None, last_err
+        try:
+            cands = data.get("candidates") or []
+            if not cands:
+                last_err = f"Gemini STT ({model}) returned no candidates."
+                continue
+            parts = (cands[0].get("content") or {}).get("parts") or []
+            text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+            if not text or text.upper() in ("SILENCE", "[SILENCE]", "(SILENCE)"):
+                return None, "Heard silence — speak a bit louder or check your default PipeWire mic."
+            return text, ""
+        except Exception as exc:
+            last_err = f"Gemini STT parse error: {exc}"
+
+    return None, last_err or "Speech transcription failed."
+
+
+def synthesize_speech_gemini(text: str, voice_name: str = "Charon") -> tuple[bytes | None, str, str]:
+    """Generate natural neural speech via Gemini Native TTS. Returns (audio_bytes, mime_type, error)."""
+    global _CACHED_TTS_MODEL
+    api_key = get_api_key("gemini")
+    if not api_key:
+        return None, "", "No Gemini API key set — add a free key in Neural Link for natural neural voices."
+
+    models_to_try: list[str] = []
+    if _CACHED_TTS_MODEL:
+        models_to_try.append(_CACHED_TTS_MODEL)
+    for m in (
+        "gemini-3.8-flash-lite-tts",
+        "gemini-3.8-flash-tts",
+        "gemini-3.1-flash-tts-preview",
+        "gemini-2.5-flash-preview-tts",
+    ):
+        if m not in models_to_try:
+            models_to_try.append(m)
+
+    payload = {
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": text}],
+        }],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {
+                        "voiceName": voice_name,
+                    }
+                }
+            },
+        },
+    }
+
+    last_err = ""
+    tried_discovery = False
+    idx = 0
+    while idx < len(models_to_try):
+        model = models_to_try[idx]
+        idx += 1
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        status, data, err = _http_json(url, payload, timeout=30.0)
+        if status == 404 and not tried_discovery:
+            tried_discovery = True
+            for live_m in _discover_gemini_models(api_key):
+                if "tts" in live_m.lower() and live_m not in models_to_try:
+                    models_to_try.append(live_m)
+            last_err = f"Gemini TTS ({model}) HTTP 404: {err}"
+            continue
+        if status != 200 or not data:
+            last_err = f"Gemini TTS ({model}) HTTP {status}: {err}"
+            continue
+        try:
+            parts = data["candidates"][0]["content"]["parts"]
+            for part in parts:
+                inline = part.get("inlineData") if isinstance(part, dict) else None
+                if inline and inline.get("data"):
+                    _CACHED_TTS_MODEL = model
+                    raw = base64.b64decode(inline["data"])
+                    mime = str(inline.get("mimeType") or "audio/L16;codec=pcm;rate=24000")
+                    return raw, mime, ""
+            last_err = f"Gemini TTS ({model}) returned no audio payload."
+        except Exception as exc:
+            last_err = f"Gemini TTS decode error: {exc}"
+
+    return None, "", last_err or "Gemini TTS failed."
 
 
 # --- OpenAI-Style Tool Schema (shared by Ollama & OpenAI-compatible homelab) ---
@@ -422,7 +548,7 @@ def test_and_list_models(cfg: dict[str, Any]) -> dict[str, Any]:
     if provider == "gemini":
         api_key = get_api_key("gemini")
         if not api_key:
-            return {"ok": False, "provider": "gemini", "error": "Missing Gemini API key.", "models": ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]}
+            return {"ok": False, "provider": "gemini", "error": "Missing Gemini API key.", "models": ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash"]}
         url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
         status, data, err = _http_json(url, timeout=12.0)
         ms = int((time.monotonic() - t0) * 1000)
@@ -432,11 +558,19 @@ def test_and_list_models(cfg: dict[str, Any]) -> dict[str, Any]:
         for m in data.get("models") or []:
             methods = m.get("supportedGenerationMethods") or []
             name = str(m.get("name", "")).removeprefix("models/")
-            if "generateContent" in methods and "gemini" in name.lower():
+            low = name.lower()
+            if "generateContent" in methods and "gemini" in low and "tts" not in low and "image" not in low and "embedding" not in low:
                 models.append(name)
-        preferred = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
-        ordered = [p for p in preferred if p in models] + [m for m in models if m not in preferred]
-        return {"ok": True, "provider": "gemini", "latency_ms": ms, "models": ordered[:20], "message": f"Connected to Gemini ({ms} ms)"}
+        preferred = [
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+            "gemini-flash-latest",
+            "gemini-3.8-flash",
+            "gemini-3.7-flash",
+            "gemini-3.5-flash",
+        ]
+        ordered = [p for p in preferred if p in models] + [m for m in reversed(models) if m not in preferred]
+        return {"ok": True, "provider": "gemini", "latency_ms": ms, "models": ordered[:20], "message": f"Connected to Gemini ({ms} ms, {len(ordered)} chat models)"}
 
     if provider == "ollama":
         base = (cfg.get("ollama_url") or "http://localhost:11434").rstrip("/")

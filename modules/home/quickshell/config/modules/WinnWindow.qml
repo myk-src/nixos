@@ -1237,7 +1237,7 @@ FloatingWindow {
                                         Layout.fillWidth: true
                                         spacing: 6
                                         Repeater {
-                                            model: ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+                                            model: ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash"]
                                             Rectangle {
                                                 required property string modelData
                                                 readonly property bool sel: WinnService.config.gemini_model === modelData
@@ -1259,6 +1259,39 @@ FloatingWindow {
                                                     anchors.fill: parent
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: WinnService.updateConfig({ gemini_model: modelData })
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text {
+                                            text: "MODEL ID:"
+                                            color: Theme.textMuted
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 9
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 28
+                                            radius: Theme.radiusSm
+                                            color: Theme.bgVoid
+                                            border.width: 1
+                                            border.color: gemModelInput.activeFocus ? Theme.accentBorder : Theme.borderSubtle
+                                            TextInput {
+                                                id: gemModelInput
+                                                anchors.fill: parent
+                                                anchors.margins: 6
+                                                text: WinnService.config.gemini_model || "gemini-flash-lite-latest"
+                                                color: Theme.textPrimary
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: 10
+                                                verticalAlignment: TextInput.AlignVCenter
+                                                clip: true
+                                                onEditingFinished: {
+                                                    if (text.trim()) WinnService.updateConfig({ gemini_model: text.trim() });
                                                 }
                                             }
                                         }
@@ -1658,11 +1691,13 @@ FloatingWindow {
 
                                     Repeater {
                                         model: [
-                                            { id: "en-GB-RyanNeural",   label: "RYAN // UK (JARVIS)" },
-                                            { id: "en-GB-SoniaNeural",  label: "SONIA // UK (WARMIND)" },
-                                            { id: "en-US-AndrewNeural", label: "ANDREW // US" },
-                                            { id: "en-US-AvaNeural",    label: "AVA // US" },
-                                            { id: "espeak-ng",          label: "ESPEAK // OFFLINE" }
+                                            { id: "Charon",    label: "CHARON // CALM (JARVIS)" },
+                                            { id: "Fenrir",    label: "FENRIR // DEEP (WARMIND)" },
+                                            { id: "Orus",      label: "ORUS // FIRM" },
+                                            { id: "Kore",      label: "KORE // CRISP (FRIDAY)" },
+                                            { id: "Aoede",     label: "AOEDE // WARM" },
+                                            { id: "Puck",      label: "PUCK // UPBEAT" },
+                                            { id: "espeak-ng", label: "ESPEAK // OFFLINE" }
                                         ]
 
                                         Rectangle {

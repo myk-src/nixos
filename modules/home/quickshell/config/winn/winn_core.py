@@ -181,12 +181,12 @@ class WinnDaemon:
         if self._voice.is_recording:
             def finish() -> None:
                 cfg = load_config()
-                transcript = self._voice.stop_recording_and_transcribe(cfg)
+                transcript, err_msg = self._voice.stop_recording_and_transcribe(cfg)
                 if transcript:
                     self.emit({"type": "voice_transcript", "text": transcript})
                     self._handle_send(transcript)
                 else:
-                    hint = (
+                    hint = err_msg or (
                         "Couldn't transcribe speech. For voice input, add a free Gemini API key "
                         "(or configure a Mac Mini Whisper STT URL in Neural Link)."
                     )

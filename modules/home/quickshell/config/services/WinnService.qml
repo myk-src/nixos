@@ -17,14 +17,14 @@ Scope {
 
     property var config: ({
         provider: "gemini",
-        gemini_model: "gemini-2.5-flash-lite",
+        gemini_model: "gemini-flash-lite-latest",
         ollama_url: "http://localhost:11434",
         ollama_model: "llama3.2",
         openai_url: "http://localhost:1234/v1",
         openai_model: "",
         stt_url: "",
         speak: false,
-        voice: "en-GB-RyanNeural",
+        voice: "Charon",
         persona: "",
         has_gemini_key: false,
         has_openai_key: false
