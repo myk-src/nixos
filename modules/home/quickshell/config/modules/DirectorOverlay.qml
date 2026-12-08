@@ -544,6 +544,9 @@ PanelWindow {
                     // ==================== TOP HEADER BAR ====================
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
+                        Layout.preferredHeight: 36
+                        Layout.maximumHeight: 40
                         spacing: 16
 
                         Column {
@@ -695,7 +698,10 @@ PanelWindow {
                     // ==================== COMMAND SEARCH INPUT ====================
                     Item {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         Layout.preferredHeight: 50
+                        Layout.minimumHeight: 50
+                        Layout.maximumHeight: 50
 
                         Rectangle {
                             anchors.fill: parent
@@ -725,43 +731,82 @@ PanelWindow {
                                 font.weight: Font.Bold
                             }
 
-                            TextInput {
-                                id: searchField
+                            Item {
                                 Layout.fillWidth: true
-                                focus: true
-                                color: Theme.textPrimary
-                                selectionColor: Theme.accentSoft
-                                selectedTextColor: Theme.textPrimary
-                                font.family: Theme.fontMono
-                                font.pixelSize: 15
-                                clip: true
-                                onTextChanged: dirWin.searchQuery = text
+                                Layout.preferredHeight: 24
 
-                                Keys.onEscapePressed: SystemState.closeDirector()
-                                Keys.onTabPressed: dirWin.cycleSearchMode()
-                                Keys.onReturnPressed: dirWin.launchSelected()
-                                Keys.onEnterPressed: dirWin.launchSelected()
-                                Keys.onDownPressed: {
-                                    if (dirWin.searchResults.length > 0) {
-                                        dirWin.selectedIdx = Math.min(dirWin.searchResults.length - 1, dirWin.selectedIdx + 1);
-                                        appList.positionViewAtIndex(dirWin.selectedIdx, ListView.Contain);
-                                    }
-                                }
-                                Keys.onUpPressed: {
-                                    if (dirWin.searchResults.length > 0) {
-                                        dirWin.selectedIdx = Math.max(0, dirWin.selectedIdx - 1);
-                                        appList.positionViewAtIndex(dirWin.selectedIdx, ListView.Contain);
-                                    }
-                                }
-
+                                // Inline ghost autocomplete suffix for prefix matches
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    visible: searchField.text.length === 0
-                                    text: "SEARCH APPS, FILES, OR COMMANDS  ( > CMD   / FILE   ! EXEC )"
+                                    x: searchField.contentWidth
+                                    visible: {
+                                        if (searchField.text.length === 0 || dirWin.searchResults.length === 0) return false;
+                                        var top = dirWin.searchResults[dirWin.selectedIdx];
+                                        if (!top || !top.name) return false;
+                                        return top.name.toLowerCase().indexOf(searchField.text.toLowerCase()) === 0 && top.name.length > searchField.text.length;
+                                    }
+                                    text: {
+                                        if (dirWin.searchResults.length === 0) return "";
+                                        var top = dirWin.searchResults[dirWin.selectedIdx];
+                                        if (!top || !top.name) return "";
+                                        return top.name.slice(searchField.text.length);
+                                    }
                                     color: Theme.textMuted
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.letterSpacing: 1.8
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 15
+                                }
+
+                                TextInput {
+                                    id: searchField
+                                    anchors.fill: parent
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    focus: true
+                                    color: Theme.textPrimary
+                                    selectionColor: Theme.accentSoft
+                                    selectedTextColor: Theme.textPrimary
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 15
+                                    clip: true
+                                    onTextChanged: dirWin.searchQuery = text
+
+                                    Keys.onEscapePressed: SystemState.closeDirector()
+                                    Keys.onTabPressed: dirWin.cycleSearchMode()
+                                    Keys.onReturnPressed: dirWin.launchSelected()
+                                    Keys.onEnterPressed: dirWin.launchSelected()
+                                    Keys.onRightPressed: function(event) {
+                                        if (cursorPosition === text.length && dirWin.searchResults.length > 0) {
+                                            var top = dirWin.searchResults[dirWin.selectedIdx];
+                                            if (top && top.name && top.name.toLowerCase().indexOf(text.toLowerCase()) === 0) {
+                                                text = top.name;
+                                                cursorPosition = text.length;
+                                                event.accepted = true;
+                                                return;
+                                            }
+                                        }
+                                        event.accepted = false;
+                                    }
+                                    Keys.onDownPressed: {
+                                        if (dirWin.searchResults.length > 0) {
+                                            dirWin.selectedIdx = Math.min(dirWin.searchResults.length - 1, dirWin.selectedIdx + 1);
+                                            appList.positionViewAtIndex(dirWin.selectedIdx, ListView.Contain);
+                                        }
+                                    }
+                                    Keys.onUpPressed: {
+                                        if (dirWin.searchResults.length > 0) {
+                                            dirWin.selectedIdx = Math.max(0, dirWin.selectedIdx - 1);
+                                            appList.positionViewAtIndex(dirWin.selectedIdx, ListView.Contain);
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: searchField.text.length === 0
+                                        text: "SEARCH APPS, FILES, OR COMMANDS  ( > CMD   / FILE   ! EXEC )"
+                                        color: Theme.textMuted
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        font.letterSpacing: 1.8
+                                    }
                                 }
                             }
 
@@ -782,14 +827,20 @@ PanelWindow {
 
                         // ---------- LEFT WING: JARVIS TELEMETRY RINGS + MEDIA ----------
                         ColumnLayout {
-                            Layout.preferredWidth: 340
+                            Layout.fillWidth: false
+                            Layout.preferredWidth: 330
+                            Layout.minimumWidth: 310
+                            Layout.maximumWidth: 340
                             Layout.fillHeight: true
                             spacing: 14
 
                             // Telemetry Ring Panel
                             Item {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 330
+                                Layout.fillHeight: false
+                                Layout.preferredHeight: 320
+                                Layout.minimumHeight: 300
+                                Layout.maximumHeight: 340
 
                                 ChamferPlate {
                                     anchors.fill: parent
@@ -805,6 +856,7 @@ PanelWindow {
 
                                     RowLayout {
                                         Layout.fillWidth: true
+                                        Layout.fillHeight: false
                                         Text {
                                             text: "SEC-01 // SYSTEM TELEMETRY"
                                             color: Theme.textSecondary
@@ -870,7 +922,10 @@ PanelWindow {
                             // Power Profile Switcher
                             Item {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 Layout.preferredHeight: 68
+                                Layout.minimumHeight: 68
+                                Layout.maximumHeight: 68
 
                                 Rectangle {
                                     anchors.fill: parent
@@ -895,6 +950,9 @@ PanelWindow {
 
                                     RowLayout {
                                         Layout.fillWidth: true
+                                        Layout.fillHeight: false
+                                        Layout.preferredHeight: 26
+                                        Layout.maximumHeight: 26
                                         spacing: 6
 
                                         Repeater {
@@ -939,6 +997,7 @@ PanelWindow {
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
+                                Layout.minimumHeight: 150
 
                                 Rectangle {
                                     anchors.fill: parent
@@ -964,6 +1023,7 @@ PanelWindow {
 
                                     RowLayout {
                                         Layout.fillWidth: true
+                                        Layout.fillHeight: false
                                         spacing: 12
 
                                         Rectangle {
@@ -1020,6 +1080,9 @@ PanelWindow {
 
                                     RowLayout {
                                         Layout.fillWidth: true
+                                        Layout.fillHeight: false
+                                        Layout.preferredHeight: 28
+                                        Layout.maximumHeight: 28
                                         spacing: 8
 
                                         Repeater {
@@ -1071,6 +1134,7 @@ PanelWindow {
                         // ---------- CENTER STAGE: UNIFIED COMMAND MATRIX (APPS + FILES + CMD) ----------
                         Item {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 380
                             Layout.fillHeight: true
 
                             Rectangle {
@@ -1089,6 +1153,9 @@ PanelWindow {
                                 // Header + Mode Filter Pills
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    Layout.fillHeight: false
+                                    Layout.preferredHeight: 24
+                                    Layout.maximumHeight: 26
                                     spacing: 8
 
                                     Text {
@@ -1283,14 +1350,20 @@ PanelWindow {
 
                         // ---------- RIGHT WING: WORKSPACE MAP + NOTIF LOG + POWER ----------
                         ColumnLayout {
-                            Layout.preferredWidth: 340
+                            Layout.fillWidth: false
+                            Layout.preferredWidth: 330
+                            Layout.minimumWidth: 310
+                            Layout.maximumWidth: 340
                             Layout.fillHeight: true
                             spacing: 14
 
                             // Workspace Sector Map
                             Item {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 148
+                                Layout.fillHeight: false
+                                Layout.preferredHeight: 152
+                                Layout.minimumHeight: 152
+                                Layout.maximumHeight: 152
 
                                 Rectangle {
                                     anchors.fill: parent
@@ -1370,6 +1443,7 @@ PanelWindow {
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
+                                Layout.minimumHeight: 160
 
                                 Rectangle {
                                     anchors.fill: parent
@@ -1386,6 +1460,7 @@ PanelWindow {
 
                                     RowLayout {
                                         Layout.fillWidth: true
+                                        Layout.fillHeight: false
                                         Text {
                                             text: "FEED // NOTIFICATIONS (" + NotifService.count + ")"
                                             color: Theme.textSecondary
@@ -1508,7 +1583,10 @@ PanelWindow {
                             // Power Matrix
                             RowLayout {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 38
+                                Layout.fillHeight: false
+                                Layout.preferredHeight: 40
+                                Layout.minimumHeight: 40
+                                Layout.maximumHeight: 40
                                 spacing: 6
 
                                 Repeater {
