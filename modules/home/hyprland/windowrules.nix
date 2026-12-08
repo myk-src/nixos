@@ -24,6 +24,9 @@
       "match:title ^(Picture-in-Picture)$, pin on"
       "match:title ^(Picture-in-Picture)$, float on"
 
+      "match:title ^(W\\.I\\.N\\.N\\.)$, float on"
+      "match:title ^(W\\.I\\.N\\.N\\.)$, center on"
+
       "match:class ^(zen-beta)$, workspace 1"
       "match:class ^(codium)$, workspace 3"
       "match:class ^(Gimp-2.10)$, workspace 4"

@@ -913,6 +913,48 @@ PanelWindow {
                                 }
                             }
 
+                            // W.I.N.N. Warmind Assistant Trigger
+                            Item {
+                                width: 88; height: 28
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Theme.radiusSm
+                                    color: (SystemState.winnOpen || dirWinnMa.containsMouse) ? Theme.accentSoft : Theme.bgCard
+                                    border.width: 1
+                                    border.color: (SystemState.winnOpen || dirWinnMa.containsMouse) ? Theme.accentBorder : Theme.borderHairline
+                                }
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 5
+                                    Rectangle {
+                                        width: 6; height: 6
+                                        rotation: 45
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: SystemState.winnOpen ? Theme.accent : "transparent"
+                                        border.width: 1
+                                        border.color: (SystemState.winnOpen || dirWinnMa.containsMouse) ? Theme.accent : Theme.textSecondary
+                                    }
+                                    Text {
+                                        text: "W.I.N.N."
+                                        color: (SystemState.winnOpen || dirWinnMa.containsMouse) ? Theme.accent : Theme.textPrimary
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 9
+                                        font.weight: Font.Bold
+                                        font.letterSpacing: 1.5
+                                    }
+                                }
+                                MouseArea {
+                                    id: dirWinnMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        SystemState.closeDirector();
+                                        SystemState.openWinn();
+                                    }
+                                }
+                            }
+
                             // Edge Rulers Toggle
                             Item {
                                 width: 98; height: 28

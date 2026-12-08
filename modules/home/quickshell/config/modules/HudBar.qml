@@ -138,6 +138,92 @@ PanelWindow {
                 }
             }
 
+            // W.I.N.N. Warmind Neural Node Quick Trigger (Left: Toggle · Right: Voice PTT)
+            Item {
+                id: winnBtn
+                Layout.preferredWidth: 74
+                Layout.preferredHeight: 24
+
+                property bool hovered: winnMa.containsMouse
+                readonly property bool lit: SystemState.winnOpen || WinnService.busy || WinnService.listening || WinnService.speaking
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: WinnService.listening
+                           ? "#38F43F5E"
+                           : ((winnBtn.lit || winnBtn.hovered) ? Theme.accentSoft : "transparent")
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                }
+
+                CornerBrackets {
+                    anchors.fill: parent
+                    bracketSize: 5
+                    restInset: 2
+                    active: winnBtn.lit || winnBtn.hovered
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    // Nested Warmind diamond core glyph
+                    Item {
+                        width: 9
+                        height: 9
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 7
+                            height: 7
+                            rotation: 45
+                            color: "transparent"
+                            border.width: 1
+                            border.color: WinnService.listening
+                                          ? Theme.crit
+                                          : ((winnBtn.lit || winnBtn.hovered) ? Theme.accent : Theme.textSecondary)
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 3
+                            height: 3
+                            rotation: 45
+                            color: WinnService.listening
+                                   ? Theme.crit
+                                   : (WinnService.busy ? Theme.warn : (winnBtn.lit ? Theme.accent : Theme.textMuted))
+                        }
+                    }
+
+                    Text {
+                        text: "W.I.N.N."
+                        color: WinnService.listening
+                               ? Theme.crit
+                               : ((winnBtn.lit || winnBtn.hovered) ? Theme.accent : Theme.textSecondary)
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        font.letterSpacing: 1.6
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: winnMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: function(mouse) {
+                        if (mouse.button === Qt.RightButton) {
+                            if (!SystemState.winnOpen) SystemState.openWinn();
+                            WinnService.toggleVoice();
+                        } else {
+                            SystemState.toggleWinn();
+                        }
+                    }
+                }
+            }
+
             // Hairline divider
             Rectangle {
                 Layout.preferredWidth: 1

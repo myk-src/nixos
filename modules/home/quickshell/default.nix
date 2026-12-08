@@ -96,6 +96,9 @@ let
 
     win_meta="$(printf '%s' "$active_json" | ${pkgs.jq}/bin/jq -r '(.class // "") + "|" + (.initialClass // "") + "|" + (.title // "")' 2>/dev/null || true)"
     case "''${win_meta,,}" in
+      *w.i.n.n.*)
+        exec ${pkgs.quickshell}/bin/qs ipc call optic closeWinn
+        ;;
       *quickshell*|*optic-*)
         exit 0
         ;;
@@ -104,6 +107,10 @@ let
     # Close ONLY the verified non-Quickshell toplevel window by exact address so Hyprland
     # never routes killactive to a layer-shell surface.
     exec hyprctl dispatch closewindow "address:$addr"
+  '';
+
+  winnBrain = pkgs.writeShellScriptBin "winn-brain" ''
+    exec ${pkgs.python3}/bin/python3 -B "$HOME/.config/quickshell/winn/winn_core.py" "$@"
   '';
 
   opticCavaStream = pkgs.writeShellScriptBin "optic-cava-stream" ''
@@ -170,10 +177,14 @@ in
     quickshell
     qt6.qtwayland
     qt6.qtsvg
+    libqalculate
+    espeak-ng
+    python3Packages.edge-tts
     opticScanApps
     opticKillActive
     opticCavaStream
     opticListWallpapers
+    winnBrain
   ];
 
   # Deploy the OPTIC Hybrid FUI Quickshell configuration to ~/.config/quickshell

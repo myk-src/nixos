@@ -17,6 +17,7 @@ Scope {
     property bool wheelOpen: false
     property bool calendarOpen: false
     property bool wallpaperOpen: false
+    property bool winnOpen: false
     property bool barVisible: true
     property bool edgeRulersVisible: true
 
@@ -239,6 +240,26 @@ Scope {
 
     function closeWallpapers() {
         wallpaperOpen = false;
+    }
+
+    function openWinn() {
+        directorOpen = false;
+        wheelOpen = false;
+        calendarOpen = false;
+        wallpaperOpen = false;
+        winnOpen = true;
+    }
+
+    function closeWinn() {
+        winnOpen = false;
+    }
+
+    function toggleWinn() {
+        if (winnOpen) {
+            closeWinn();
+        } else {
+            openWinn();
+        }
     }
 
     // --- Audio / Brightness / Power Actions ---

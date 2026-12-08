@@ -32,6 +32,8 @@
       "ALT, E, exec, hyprctl dispatch exec '[float; size 1111 700] nemo'"
       "$mod SHIFT, B, exec, qs ipc call optic toggleBar"
       "$mod SHIFT, R, exec, qs ipc call optic toggleRulers"
+      "$mod, A, exec, qs ipc call optic toggleWinn"
+      "$mod CTRL, A, exec, qs ipc call optic winnVoiceToggle"
       "$mod SHIFT, A, exec, qs ipc call optic toggleAccent"
       "$mod, C ,exec, hyprpicker -a"
       "$mod, W, exec, qs ipc call optic toggleWallpapers"

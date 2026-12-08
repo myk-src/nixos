@@ -34,6 +34,7 @@ ShellRoot {
     RadialWheel {}
     CalendarPopup {}
     WallpaperPicker {}
+    WinnWindow {}
     OpticalOsd {}
     NotificationToasts {}
 
@@ -59,6 +60,25 @@ ShellRoot {
 
         function toggleWallpapers(): void {
             SystemState.toggleWallpapers();
+        }
+
+        function toggleWinn(): void {
+            SystemState.toggleWinn();
+        }
+
+        function openWinn(): void {
+            SystemState.openWinn();
+        }
+
+        function closeWinn(): void {
+            SystemState.closeWinn();
+        }
+
+        function winnVoiceToggle(): void {
+            if (!SystemState.winnOpen) {
+                SystemState.openWinn();
+            }
+            WinnService.toggleVoice();
         }
 
         function toggleBar(): void {
