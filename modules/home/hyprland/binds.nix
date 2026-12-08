@@ -24,7 +24,7 @@
       "$mod, R, exec, qs ipc call optic toggleWheel"
       "$mod SHIFT, D, exec, vesktop --enable-features=UseOzonePlatform --ozone-platform=wayland"
       "$mod, Escape, exec, hyprlock"
-      "ALT, Escape, exec, hyprlock & systemctl suspend"
+      "ALT, Escape, exec, sh -c '(pidof hyprlock || hyprlock &); sleep 0.7; systemctl suspend'"
       "$mod SHIFT, Escape, exec, qs ipc call optic toggleDirector"
       "$mod, P, exec, qs ipc call optic cyclePowerProfile"
       "$mod, T, exec, toggle-oppacity"

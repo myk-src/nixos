@@ -2087,7 +2087,7 @@ PanelWindow {
                                 Repeater {
                                     model: [
                                         { label: "LOCK",    cmd: ["hyprlock"], danger: false },
-                                        { label: "SUSPEND", cmd: ["sh", "-c", "hyprlock & systemctl suspend"], danger: false },
+                                        { label: "SUSPEND", cmd: ["sh", "-c", "(pidof hyprlock || hyprlock &); sleep 0.7; systemctl suspend"], danger: false },
                                         { label: "REBOOT",  cmd: ["systemctl", "reboot"], danger: true },
                                         { label: "HALT",    cmd: ["systemctl", "poweroff"], danger: true }
                                     ]
