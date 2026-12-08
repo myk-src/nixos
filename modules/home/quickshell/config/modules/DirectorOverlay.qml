@@ -31,9 +31,6 @@ PanelWindow {
     WlrLayershell.namespace: "optic-director"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: SystemState.directorOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: SystemState.directorOpen ? null : dirEmptyMask
-
-    Region { id: dirEmptyMask }
 
     // Holographic staged enter / reverse-exit choreography progress (0..1)
     property real stageBg: 0.0
@@ -506,7 +503,6 @@ PanelWindow {
             if (!SystemState.directorOpen) {
                 dirWin._mounted = false;
                 dirWin.audioBars = [];
-                SystemState.restoreFocusTarget();
             }
         }
     }
@@ -526,15 +522,10 @@ PanelWindow {
                     appScanProc.running = true;
                 }
                 enterAnim.restart();
-                rootFocus.focus = true;
-                searchField.focus = true;
                 searchField.forceActiveFocus();
                 focusTimer.restart();
             } else {
                 enterAnim.stop();
-                focusTimer.stop();
-                searchField.focus = false;
-                rootFocus.focus = false;
                 if (dirWin._mounted) {
                     exitAnim.restart();
                 }
@@ -557,7 +548,7 @@ PanelWindow {
 
     function launchItem(item) {
         if (!item) return;
-        SystemState.closeDirector(true);
+        SystemState.closeDirector();
 
         if (item.kind === "app") {
             if (item.terminal) {
@@ -604,7 +595,7 @@ PanelWindow {
     FocusScope {
         id: rootFocus
         anchors.fill: parent
-        focus: SystemState.directorOpen
+        focus: true
 
         Keys.onEscapePressed: SystemState.closeDirector()
         Keys.onTabPressed: {
@@ -1885,7 +1876,7 @@ PanelWindow {
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         Hyprland.dispatch("workspace " + wsId);
-                                                        SystemState.closeDirector(true);
+                                                        SystemState.closeDirector();
                                                     }
                                                 }
                                             }
@@ -2083,7 +2074,7 @@ PanelWindow {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                SystemState.closeDirector(true);
+                                                SystemState.closeDirector();
                                                 Quickshell.execDetached(modelData.cmd);
                                             }
                                         }

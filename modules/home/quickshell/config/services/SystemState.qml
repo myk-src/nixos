@@ -174,40 +174,8 @@ Scope {
         osdHideTimer.restart();
     }
 
-    // --- Surface Control Actions + Hyprland Focus Restoration ---
-    property string _savedWindowAddress: ""
-    property bool _skipFocusRestore: false
-
-    function _captureFocusIfNeeded() {
-        // Only capture before the first overlay opens (preserve original app if switching between overlays)
-        if (!directorOpen && !wheelOpen && !calendarOpen && !wallpaperOpen) {
-            var tl = Hyprland.activeToplevel;
-            var addr = (tl && tl.address) ? String(tl.address).trim() : "";
-            if (addr.length > 0 && addr.indexOf("0x") !== 0) {
-                addr = "0x" + addr;
-            }
-            _savedWindowAddress = addr;
-            _skipFocusRestore = false;
-        }
-    }
-
-    function restoreFocusTarget() {
-        if (_skipFocusRestore) return;
-        if (directorOpen || wheelOpen || calendarOpen || wallpaperOpen) return;
-        if (_savedWindowAddress.length > 0) {
-            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + _savedWindowAddress]);
-        }
-    }
-
-    Timer {
-        id: focusRestoreTimer
-        interval: 45
-        repeat: false
-        onTriggered: root.restoreFocusTarget()
-    }
-
+    // --- Surface Control Actions ---
     function openDirector(focusSearch) {
-        _captureFocusIfNeeded();
         wheelOpen = false;
         calendarOpen = false;
         wallpaperOpen = false;
@@ -215,19 +183,14 @@ Scope {
         directorOpen = true;
     }
 
-    function closeDirector(skipRestore) {
-        _skipFocusRestore = !!skipRestore;
+    function closeDirector() {
         directorOpen = false;
         directorFocusSearch = false;
-        if (!_skipFocusRestore) {
-            restoreFocusTarget();
-            focusRestoreTimer.restart();
-        }
     }
 
     function toggleDirector(focusSearch) {
         if (directorOpen) {
-            closeDirector(false);
+            closeDirector();
         } else {
             openDirector(focusSearch);
         }
@@ -235,9 +198,8 @@ Scope {
 
     function toggleWheel() {
         if (wheelOpen) {
-            closeWheel(false);
+            wheelOpen = false;
         } else {
-            _captureFocusIfNeeded();
             directorOpen = false;
             calendarOpen = false;
             wallpaperOpen = false;
@@ -245,20 +207,14 @@ Scope {
         }
     }
 
-    function closeWheel(skipRestore) {
-        _skipFocusRestore = !!skipRestore;
+    function closeWheel() {
         wheelOpen = false;
-        if (!_skipFocusRestore) {
-            restoreFocusTarget();
-            focusRestoreTimer.restart();
-        }
     }
 
     function toggleCalendar() {
         if (calendarOpen) {
-            closeCalendar(false);
+            calendarOpen = false;
         } else {
-            _captureFocusIfNeeded();
             directorOpen = false;
             wheelOpen = false;
             wallpaperOpen = false;
@@ -266,20 +222,14 @@ Scope {
         }
     }
 
-    function closeCalendar(skipRestore) {
-        _skipFocusRestore = !!skipRestore;
+    function closeCalendar() {
         calendarOpen = false;
-        if (!_skipFocusRestore) {
-            restoreFocusTarget();
-            focusRestoreTimer.restart();
-        }
     }
 
     function toggleWallpapers() {
         if (wallpaperOpen) {
-            closeWallpapers(false);
+            wallpaperOpen = false;
         } else {
-            _captureFocusIfNeeded();
             directorOpen = false;
             wheelOpen = false;
             calendarOpen = false;
@@ -287,13 +237,8 @@ Scope {
         }
     }
 
-    function closeWallpapers(skipRestore) {
-        _skipFocusRestore = !!skipRestore;
+    function closeWallpapers() {
         wallpaperOpen = false;
-        if (!_skipFocusRestore) {
-            restoreFocusTarget();
-            focusRestoreTimer.restart();
-        }
     }
 
     // --- Audio / Brightness / Power Actions ---

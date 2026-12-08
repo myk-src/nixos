@@ -43,7 +43,7 @@ PanelWindow {
     function triggerAction(idx) {
         if (idx < 0 || idx >= actions.length) return;
         var act = actions[idx].action;
-        SystemState.closeWheel(true);
+        SystemState.closeWheel();
         if (act === "terminal") {
             Quickshell.execDetached(["ghostty", "--gtk-single-instance=true"]);
         } else if (act === "director") {
