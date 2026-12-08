@@ -109,8 +109,23 @@ let
     exec hyprctl dispatch closewindow "address:$addr"
   '';
 
+  winnPython = pkgs.python3.withPackages (ps: [ ps.edge-tts ]);
+
   winnBrain = pkgs.writeShellScriptBin "winn-brain" ''
-    exec ${pkgs.python3}/bin/python3 -B "$HOME/.config/quickshell/winn/winn_core.py" "$@"
+    export PATH="${pkgs.lib.makeBinPath [
+      pkgs.python3Packages.edge-tts
+      pkgs.mpv
+      pkgs.espeak-ng
+      pkgs.libqalculate
+      pkgs.pipewire
+      pkgs.ffmpeg
+      pkgs.playerctl
+      pkgs.pamixer
+      pkgs.libnotify
+      pkgs.fd
+      pkgs.gtrash
+    ]}:$PATH"
+    exec ${winnPython}/bin/python3 -B "$HOME/.config/quickshell/winn/winn_core.py" "$@"
   '';
 
   opticCavaStream = pkgs.writeShellScriptBin "optic-cava-stream" ''

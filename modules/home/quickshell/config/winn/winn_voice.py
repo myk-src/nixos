@@ -64,45 +64,100 @@ class VoiceEngine:
         self.stop_tts()
         self._tts_stop.clear()
 
+        def _synth_edge_tts(voice_name: str, out_path: Path) -> tuple[bool, str]:
+            # Prefer in-process Python edge_tts (baked into winn-brain's Nix Python env)
+            try:
+                import asyncio
+                import edge_tts  # type: ignore
+
+                last_err = ""
+                for attempt in range(2):
+                    if self._tts_stop.is_set():
+                        return False, "stopped"
+                    try:
+                        async def _run() -> None:
+                            comm = edge_tts.Communicate(cleaned, voice_name)
+                            await comm.save(str(out_path))
+
+                        asyncio.run(_run())
+                        if out_path.exists() and out_path.stat().st_size > 200:
+                            return True, ""
+                        last_err = "empty audio returned"
+                    except Exception as exc:
+                        last_err = f"{type(exc).__name__}: {exc}"
+                        if attempt == 0:
+                            time.sleep(0.5)
+                return False, last_err or "edge_tts failed"
+            except ImportError:
+                pass
+
+            # Fallback to CLI edge-tts if running outside the Nix python env
+            if shutil.which("edge-tts"):
+                try:
+                    gen = subprocess.run(
+                        ["edge-tts", "--voice", voice_name, "--text", cleaned, "--write-media", str(out_path)],
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                    )
+                    if gen.returncode == 0 and out_path.exists() and out_path.stat().st_size > 200:
+                        return True, ""
+                    return False, (gen.stderr or gen.stdout or f"exit {gen.returncode}").strip()[:220]
+                except Exception as exc:
+                    return False, str(exc)
+            return False, "edge-tts package not found"
+
+        def _play_audio(audio_path: Path) -> bool:
+            if shutil.which("mpv"):
+                cmd = ["mpv", "--no-video", "--really-quiet", "--no-terminal", str(audio_path)]
+            elif shutil.which("ffplay"):
+                cmd = ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(audio_path)]
+            else:
+                self._emit({"type": "error", "message": "TTS audio generated, but neither mpv nor ffplay was found."})
+                return False
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with self._lock:
+                self._tts_proc = proc
+            self._drive_speech_envelope(proc)
+            return True
+
         def worker() -> None:
             tmp_mp3: Path | None = None
             try:
                 self._emit({"type": "state", "state": "speaking", "detail": "VOCALIZING"})
                 voice = str(cfg.get("voice") or "en-GB-RyanNeural")
 
-                use_edge = voice != "espeak-ng" and shutil.which("edge-tts") and shutil.which("mpv")
-                if use_edge:
+                if voice != "espeak-ng":
                     fd, raw_path = tempfile.mkstemp(prefix="winn-tts-", suffix=".mp3")
                     os.close(fd)
                     tmp_mp3 = Path(raw_path)
-                    gen = subprocess.run(
-                        ["edge-tts", "--voice", voice, "--text", cleaned, "--write-media", str(tmp_mp3)],
-                        capture_output=True,
-                        timeout=15,
-                    )
-                    if gen.returncode == 0 and tmp_mp3.exists() and tmp_mp3.stat().st_size > 200 and not self._tts_stop.is_set():
-                        proc = subprocess.Popen(
-                            ["mpv", "--no-video", "--really-quiet", "--no-terminal", str(tmp_mp3)],
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                        )
-                        with self._lock:
-                            self._tts_proc = proc
-                        self._drive_speech_envelope(proc)
-                        return
+                    ok, err_msg = _synth_edge_tts(voice, tmp_mp3)
+                    if ok and not self._tts_stop.is_set():
+                        if _play_audio(tmp_mp3):
+                            return
+                    elif not self._tts_stop.is_set() and err_msg:
+                        self._emit({"type": "error", "message": f"Neural voice ({voice}) failed: {err_msg} — using offline espeak-ng"})
 
-                # Offline fallback via espeak-ng
+                # Offline fallback via espeak-ng (distinct voice profiles per selection)
+                espeak_profiles = {
+                    "en-GB-RyanNeural":   ["-v", "en-gb",    "-s", "162", "-p", "38"],
+                    "en-GB-SoniaNeural":  ["-v", "en-gb+f3", "-s", "166", "-p", "58"],
+                    "en-US-AndrewNeural": ["-v", "en-us+m3", "-s", "168", "-p", "42"],
+                    "en-US-AvaNeural":    ["-v", "en-us+f4", "-s", "166", "-p", "60"],
+                    "espeak-ng":          ["-v", "en-gb",    "-s", "165", "-p", "44"],
+                }
                 if shutil.which("espeak-ng") and not self._tts_stop.is_set():
+                    vflags = espeak_profiles.get(voice, ["-v", "en-gb", "-s", "165", "-p", "44"])
                     proc = subprocess.Popen(
-                        ["espeak-ng", "-s", "168", "-p", "44", cleaned],
+                        ["espeak-ng", *vflags, cleaned],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                     )
                     with self._lock:
                         self._tts_proc = proc
                     self._drive_speech_envelope(proc)
-            except Exception:
-                pass
+            except Exception as exc:
+                self._emit({"type": "error", "message": f"Voice playback error: {exc}"})
             finally:
                 with self._lock:
                     self._tts_proc = None
