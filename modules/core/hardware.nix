@@ -7,11 +7,11 @@
 
   hardware.nvidia = {
     modesetting.enable = true;
-    # Required for Wayland/Hyprland suspend/resume: enables nvidia-suspend/resume
-    # services and NVreg_PreserveVideoMemoryAllocations=1 so VRAM survives sleep.
+    # Required for Wayland/Hyprland suspend/resume: enables VRAM preservation
+    # (and kernel suspend notifiers with open modules on driver 595+).
     powerManagement.enable = true;
     powerManagement.finegrained = false;
-    open = false;
+    open = true;
     nvidiaSettings = true;
   };
 

@@ -3,7 +3,7 @@
   wayland.windowManager.hyprland = {
     settings.monitor = [ 
       "DP-3, preferred, 0x0, 1"
-      "HDMI-A-1, preferred, auto-center-down, 1"
+      "HDMI-A-1, 1920x1080@144, auto-center-down, 1"
     ];
 
     extraConfig = ''
