@@ -21,6 +21,6 @@
     "${if (host == "p14s" || host == "laptop") then "monitor-watcher &" else ""}"
 
     "ghostty --gtk-single-instance=true --quit-after-last-window-closed=false --initial-window=false"
-    "[workspace 2 silent] ghostty"
+    "[workspace 2 silent] ghostty -e zsh -ic 'fetch; exec zsh'"
   ];
 }
