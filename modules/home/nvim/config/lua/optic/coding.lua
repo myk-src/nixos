@@ -9,13 +9,15 @@ local ok_conf, conform = pcall(require, "conform")
 if ok_conf then
   conform.setup({
     formatters_by_ft = {
-      nix    = { "nixfmt" },
-      lua    = { "stylua" },
-      python = { "ruff_format", "ruff_organize_imports" },
-      c      = { "clang-format" },
-      cpp    = { "clang-format" },
-      sh     = { "shfmt" },
-      bash   = { "shfmt" },
+      nix           = { "nixfmt" },
+      lua           = { "stylua" },
+      python        = { "ruff_format", "ruff_organize_imports" },
+      c             = { "clang-format" },
+      cpp           = { "clang-format" },
+      sh            = { "shfmt" },
+      bash          = { "shfmt" },
+      systemverilog = { "verible" },
+      verilog       = { "verible" },
     },
     format_on_save = function()
       if not vim.g.optic_autoformat then

@@ -4,6 +4,19 @@ local M = {}
 
 local augroup = vim.api.nvim_create_augroup("optic_nvim", { clear = true })
 
+-- Ensure SystemVerilog & Verilog extensions (.sv, .svh, .v, .vh) always resolve cleanly
+-- (prevents .v from being misdetected as Coq, and maps verilog -> systemverilog TS parser)
+vim.filetype.add({
+  extension = {
+    sv = "systemverilog",
+    svh = "systemverilog",
+    svp = "systemverilog",
+    v = "verilog",
+    vh = "verilog",
+  },
+})
+pcall(vim.treesitter.language.register, "systemverilog", "verilog")
+
 -- 1. Enable native Neovim 0.12 Treesitter highlighting on every supported FileType
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup,

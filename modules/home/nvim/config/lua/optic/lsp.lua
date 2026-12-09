@@ -94,6 +94,7 @@ local servers = {
   { name = "ruff",         bin = "ruff" },
   { name = "lua_ls",       bin = "lua-language-server" },
   { name = "bashls",       bin = "bash-language-server" },
+  { name = "verible",      bin = "verible-verilog-ls" },
   { name = "qmlls",        bin = "qmlls" },
 }
 

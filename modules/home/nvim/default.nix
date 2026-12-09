@@ -49,6 +49,7 @@
       ruff
       stylua
       bash-language-server
+      verible
       nixfmt
       ripgrep
       fd
