@@ -37,6 +37,9 @@
       disable_splash_rendering = true;
       force_default_wallpaper = 0;
 
+      # Prevent NVIDIA 595 intermittent black-frame flashes on G-SYNC / high-Hz DP monitors
+      vrr = 0;
+
       allow_session_lock_restore = true;
       key_press_enables_dpms = true;
       mouse_move_enables_dpms = true;
@@ -45,6 +48,20 @@
       middle_click_paste = false;
 
       disable_autoreload = false;
+    };
+
+    render = {
+      # Disable direct scanout to avoid NVIDIA 595 + Hyprland fullscreen/video black flashes
+      direct_scanout = 0;
+    };
+
+    cursor = {
+      # Software cursors avoid NVIDIA multi-monitor (144Hz + 60Hz) plane commit glitches
+      no_hardware_cursors = 1;
+    };
+
+    opengl = {
+      nvidia_anti_flicker = true;
     };
 
     dwindle = {
