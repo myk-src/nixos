@@ -21,7 +21,7 @@
     ./lazygit.nix
     ./micro.nix                       # nano replacement
     ./nemo.nix                        # file manager
-    ./nvim.nix                        # neovim editor
+    ./nvim                            # OPTIC neovim editor (pure Nix + native Lua)
     ./obsidian.nix
     ./p10k/p10k.nix
     ./packages                        # other packages
