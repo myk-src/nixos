@@ -35,5 +35,9 @@
     inputs.llm-agents.packages.${stdenv.hostPlatform.system}.backlog-md
     inputs.llm-agents.packages.${stdenv.hostPlatform.system}.beads-viewer
     inputs.llm-agents.packages.${stdenv.hostPlatform.system}.claude-code
+
+    d2
+    resvg
+    chafa
   ];
 }
