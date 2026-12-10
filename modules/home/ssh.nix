@@ -20,6 +20,11 @@
         serverAliveCountMax = 3;
         hashKnownHosts = false;
         userKnownHostsFile = "~/.ssh/known_hosts";
+
+        # Prevent 'xterm-ghostty: unknown terminal type' breaking Backspace/clear on remote hosts
+        setEnv = {
+          TERM = "xterm-256color";
+        };
       };
 
       github = {
