@@ -15,6 +15,8 @@ stdenv.mkDerivation {
     hash = "sha256-arKQo5aGeSx3EbDr7fj90CeZxShsqwF36WRXw4TYWyc=";
   };
 
+  patches = [ ./fix-dmi-board-fallback.patch ];
+
   makeFlags = [
     "CC=${stdenv.cc.targetPrefix}cc"
     "PREFIX=$(out)"
