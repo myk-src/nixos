@@ -1,0 +1,29 @@
+--- a/fetch.c
++++ b/fetch.c
+@@ -1590,6 +1590,26 @@
+   if (!try_read_first_line("/proc/device-tree/model", model, sizeof(model))) {
+     if (try_read_first_line("/sys/class/dmi/id/product_name", model, sizeof(model)))
+       try_read_first_line("/sys/class/dmi/id/sys_vendor", vendor, sizeof(vendor));
++
++    // Fall back to motherboard DMI when BIOS leaves OEM placeholder strings
++    if (!model[0] ||
++        strcasecmp(model, "System Product Name") == 0 ||
++        strcasecmp(model, "To Be Filled By O.E.M.") == 0 ||
++        strcasecmp(model, "Default string") == 0 ||
++        strcasecmp(model, "Not Applicable") == 0 ||
++        strcasecmp(model, "None") == 0) {
++      model[0] = '\0';
++      vendor[0] = '\0';
++      if (try_read_first_line("/sys/class/dmi/id/board_name", model, sizeof(model)))
++        try_read_first_line("/sys/class/dmi/id/board_vendor", vendor, sizeof(vendor));
++    }
++
++    if (strcasecmp(vendor, "System manufacturer") == 0 ||
++        strcasecmp(vendor, "To Be Filled By O.E.M.") == 0 ||
++        strcasecmp(vendor, "Default string") == 0)
++      vendor[0] = '\0';
++    else if (strcasecmp(vendor, "ASUSTeK COMPUTER INC.") == 0)
++      snprintf(vendor, sizeof(vendor), "ASUS");
+   }
+ 
+   // Some boards already embed the vendor name in product_name
